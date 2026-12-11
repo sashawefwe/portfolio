@@ -1,3 +1,7 @@
+if (new URLSearchParams(window.location.search).get('grid') === '1') {
+  document.body.classList.add('home-page--show-grid');
+}
+
 const desktopScroll = window.matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)');
 let desktopScrollInitialized = false;
 
@@ -7,48 +11,635 @@ function initDesktopScroll() {
   desktopScrollInitialized = true;
 }
 
-const floatingMenu = document.querySelector('.home-intro__menu');
+initDesktopScroll();
+desktopScroll.addEventListener('change', initDesktopScroll);
 
-if (floatingMenu) {
-  let previousScrollY = Math.max(0, window.scrollY);
-  let touchStartY;
-  let hideMenuTimer;
+const photoReel = document.querySelector('.home-photo-reel');
+const photoViewer = document.querySelector('.home-photo-viewer');
+const reducePhotoMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  function hideFloatingMenu() {
-    floatingMenu.dataset.scrollHidden = 'true';
+if (photoReel && photoViewer) {
+  const stage = photoViewer.querySelector('.home-photo-viewer__stage');
+  const closeButton = photoViewer.querySelector('button');
+  const captions = [...photoViewer.querySelectorAll('.home-photo-viewer__details')];
+  let card;
+  let anchor;
+  let transition;
+  let clipTransition;
+  let settleTransition;
+  let settlePoses;
+  let caption;
+  let captionTransition;
+  let stackTransitions = [];
+  let frontLayer;
+  let frontCards = [];
+  let closing = false;
+
+  function reelZoom() {
+    return photoReel.currentCSSZoom
+      || parseFloat(getComputedStyle(photoReel.closest('.home-outside-work') || photoReel).zoom)
+      || 1;
   }
 
-  function showFloatingMenu() {
-    floatingMenu.dataset.scrollHidden = 'false';
-    window.clearTimeout(hideMenuTimer);
-    hideMenuTimer = window.setTimeout(hideFloatingMenu, 2400);
-  }
-
-  window.addEventListener('scroll', () => {
-    const scrollY = Math.max(0, window.scrollY);
-    if (scrollY < previousScrollY) {
-      showFloatingMenu();
-    } else if (scrollY > previousScrollY) {
-      window.clearTimeout(hideMenuTimer);
-      hideFloatingMenu();
+  function capturePose(card, photo) {
+    const surface = photo.closest('.home-photo-reel__surface');
+    const rect = (surface || photo).getBoundingClientRect();
+    const style = getComputedStyle(card);
+    const width = parseFloat(style.width);
+    const height = parseFloat(style.height);
+    if (!surface) {
+      return { rect, width, height, matrix: new DOMMatrix().translate(rect.left, rect.top) };
     }
-    previousScrollY = scrollY;
-  }, { passive: true });
 
-  window.addEventListener('wheel', (event) => {
-    if (window.scrollY <= 0 && event.deltaY < 0) showFloatingMenu();
-  }, { passive: true });
+    const scene = card.parentElement;
+    const sceneRect = scene.getBoundingClientRect();
+    const camera = getComputedStyle(scene);
+    const [px, py] = camera.perspectiveOrigin.split(' ').map(parseFloat);
+    const [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
+    const projection = new DOMMatrix();
+    projection.m34 = -1 / parseFloat(camera.perspective);
+    const pose = new DOMMatrix(style.transform);
+    const surfaceTransform = getComputedStyle(surface).transform;
+    const restingMatrix = new DOMMatrix()
+      .translate(sceneRect.left, sceneRect.top)
+      .scale(reelZoom(), reelZoom(), 1)
+      .translate(px, py)
+      .multiply(projection)
+      .translate(parseFloat(style.left) - px + ox, parseFloat(style.top) - py + oy)
+      .multiply(pose)
+      .translate(-ox, -oy);
+    const hoverMatrix = new DOMMatrix(surfaceTransform === 'none' ? undefined : surfaceTransform);
+    const matrix = restingMatrix.multiply(hoverMatrix);
+    const settle = hoverMatrix.isIdentity ? undefined : [
+      { transform: hoverMatrix.toString() },
+      { transform: 'none' }
+    ];
+    return { rect, width, height, matrix, settle };
+  }
 
-  window.addEventListener('touchstart', (event) => {
-    touchStartY = event.touches[0]?.clientY;
-  }, { passive: true });
+  photoReel.addEventListener('openphoto', (event) => {
+    if (card) return;
+    const photo = event.detail;
+    if (!photo.naturalWidth || !photo.naturalHeight) return;
+    card = photo.closest('.home-photo-reel__card');
+    const { rect, width, height, matrix, settle } = capturePose(card, photo);
+    settlePoses = settle;
+    const viewportWidth = document.documentElement.clientWidth;
+    const viewportHeight = window.innerHeight;
+    const ratio = photo.naturalWidth / photo.naturalHeight;
+    const photoPath = new URL(photo.src).pathname;
+    caption = captions.find((details) => photoPath.endsWith(`/${details.dataset.photo}`));
+    const sideSpace = 292;
+    const desktopWithCaption = caption && window.matchMedia('(min-width: 64em)').matches;
+    const centeredWidth = Math.min(
+      viewportWidth * .86, 960, viewportHeight * .8 * ratio,
+      desktopWithCaption ? viewportWidth - 2 * sideSpace : Infinity
+    );
+    const captionBelow = caption && (viewportWidth - centeredWidth) / 2 < sideSpace;
+    const finalWidth = captionBelow ? Math.min(centeredWidth, viewportHeight * .48 * ratio) : centeredWidth;
+    const finalHeight = finalWidth / ratio;
+    const finalLeft = (viewportWidth - finalWidth) / 2;
+    const finalTop = captionBelow ? 52 : (viewportHeight - finalHeight) / 2;
+    const finalTransform = `translate(${finalLeft}px, ${finalTop}px)`;
+    if (caption) {
+      caption.classList.toggle('is-below-photo', captionBelow);
+      caption.style.setProperty('--caption-left', `${finalLeft + finalWidth + 32}px`);
+      caption.style.setProperty('--gallery-right', `${viewportWidth - finalLeft}px`);
+      caption.style.setProperty('--gallery-height', `${finalHeight}px`);
+      caption.style.setProperty('--caption-top', `${captionBelow ? finalTop + finalHeight + 16 : finalTop}px`);
+      caption.scrollTop = 0;
+      caption.hidden = false;
+    }
+    const reelRect = photoReel.getBoundingClientRect();
+    const clipTop = Math.max(0, reelRect.top);
+    const clipLeft = Math.max(0, reelRect.left);
+    const clipRight = Math.min(viewportWidth, reelRect.right);
+    const clipBottom = Math.min(viewportHeight, reelRect.bottom);
+    const clip = `inset(${clipTop}px ${viewportWidth - clipRight}px ${viewportHeight - clipBottom}px ${clipLeft}px)`;
+    const interactive = photoReel.classList.contains('is-interactive');
+    const selectedOffset = Number(card.style.getPropertyValue('--offset'));
+    stage.style.setProperty('--reel-scale', getComputedStyle(photoReel).getPropertyValue('--reel-scale') || '1');
+    anchor = document.createComment('photo position');
+    card.before(anchor);
+    stage.append(card);
+    photoViewer.showModal();
+    closeButton.focus({ preventScroll: true });
 
-  window.addEventListener('touchmove', (event) => {
-    if (window.scrollY <= 0 && event.touches[0]?.clientY > touchStartY + 4) showFloatingMenu();
-  }, { passive: true });
+    if (!reducePhotoMotion.matches && card.animate) {
+      const turnOffset = .4;
+      const duration = 1100;
+      const clipped = interactive && (
+        rect.left < clipLeft || rect.right > clipRight || rect.top < clipTop || rect.bottom > clipBottom
+      );
+      let flatScale = Math.min(rect.width / width, rect.height / height);
+      let flatLeft = rect.left + (rect.width - width * flatScale) / 2;
+      let flatTop = rect.top + (rect.height - height * flatScale) / 2;
+      if (interactive) {
+        // Keep the entire front and its thin rim inside the fixed clip at the handoff.
+        const rim = 4;
+        flatScale = Math.min(flatScale, Math.max(1, clipRight - clipLeft - 2 * rim) / width,
+          Math.max(1, clipBottom - clipTop - 2 * rim) / height);
+        flatLeft = Math.max(clipLeft + rim, Math.min(rect.left + (rect.width - width * flatScale) / 2,
+          clipRight - rim - width * flatScale));
+        flatTop = Math.max(clipTop + rim, Math.min(rect.top + (rect.height - height * flatScale) / 2,
+          clipBottom - rim - height * flatScale));
+      }
+      const flat = `translate(${flatLeft}px, ${flatTop}px) scale(${flatScale})`;
+      const startSize = { width: `${width}px`, height: `${height}px` };
+      transition = card.animate([
+        { ...startSize, transform: matrix.toString(), '--photo-glass': '1', offset: 0,
+          easing: clipped ? 'cubic-bezier(.42, 0, .7, .8)' : 'ease-in-out' },
+        { ...startSize, transform: flat, '--photo-glass': '.55', offset: turnOffset,
+          easing: clipped ? 'cubic-bezier(.3, .2, .58, 1)' : 'ease-in-out' },
+        { width: `${finalWidth}px`, height: `${finalHeight}px`, transform: finalTransform, '--photo-glass': '0', offset: 1 }
+      ], { duration, fill: 'both' });
+      if (caption) {
+        captionTransition = caption.animate([
+          { opacity: 0, visibility: 'hidden' },
+          { opacity: 1, visibility: 'visible' }
+        ], { delay: duration * .78, duration: duration * .22, easing: 'ease-out', fill: 'both' });
+      }
+      if (interactive) {
+        clipTransition = stage.animate([
+          { clipPath: clip, offset: 0, easing: 'steps(1, end)' },
+          { clipPath: 'none', offset: turnOffset },
+          { clipPath: 'none', offset: 1 }
+        ], { duration, fill: 'both' });
+        stackTransitions = [...photoReel.querySelectorAll('.home-photo-reel__card')].map((neighbor) => {
+          const offset = Number(neighbor.style.getPropertyValue('--offset'));
+          const direction = offset < selectedOffset ? -1 : 1;
+          const pose = getComputedStyle(neighbor).transform;
+          const distance = reelRect.width / reelZoom() + neighbor.offsetWidth;
+          return neighbor.animate([
+            { transform: `translate3d(0px, 0px, 0px) ${pose}` },
+            { transform: `translate3d(${direction * distance}px, ${-direction * distance * .7}px, 0px) ${pose}` }
+          ], { duration: 1100, easing: 'cubic-bezier(.36, 0, .35, 1)', fill: 'both' });
+        });
+      }
+    } else {
+      Object.assign(card.style, { width: `${finalWidth}px`, height: `${finalHeight}px`, transform: finalTransform });
+      card.style.setProperty('--photo-glass', '0');
+    }
+    requestAnimationFrame(() => {
+      if (photoViewer.open && !closing) photoViewer.classList.add('is-visible');
+    });
+  });
 
-  floatingMenu.addEventListener('focusin', showFloatingMenu);
-  showFloatingMenu();
+  function closePhoto() {
+    if (!photoViewer.open || closing) return;
+    closing = true;
+    photoViewer.classList.remove('is-visible');
+    if (caption && !caption.hidden && captionTransition) {
+      const { opacity, visibility } = getComputedStyle(caption);
+      captionTransition.cancel();
+      if (visibility === 'hidden') caption.hidden = true;
+      else captionTransition = caption.animate([{ opacity }, { opacity: 0 }], {
+        duration: 180, easing: 'ease-out', fill: 'forwards'
+      });
+    }
+    if (reducePhotoMotion.matches || !transition) {
+      finishClose();
+      return;
+    }
+    // The modal is above the page. Put the nearer cards in that same layer
+    // before reversing, with their original camera and running animations.
+    const scene = anchor.parentElement;
+    const selectedOffset = Number(card.style.getPropertyValue('--offset'));
+    const nearer = [...scene.querySelectorAll('.home-photo-reel__card')]
+      .filter((neighbor) => Number(neighbor.style.getPropertyValue('--offset')) < selectedOffset);
+    if (nearer.length) {
+      const bounds = photoReel.getBoundingClientRect();
+      const sceneStyle = getComputedStyle(scene);
+      const zoom = reelZoom();
+      frontLayer = document.createElement('div');
+      frontLayer.className = 'home-photo-reel is-interactive home-photo-viewer__foreground';
+      frontLayer.setAttribute('aria-hidden', 'true');
+      Object.assign(frontLayer.style, {
+        zoom,
+        left: `${bounds.left / zoom}px`, top: `${bounds.top / zoom}px`,
+        width: `${bounds.width / zoom}px`, height: `${bounds.height / zoom}px`
+      });
+      frontLayer.style.setProperty('--reel-scale', stage.style.getPropertyValue('--reel-scale'));
+      const foregroundScene = document.createElement('div');
+      foregroundScene.className = 'home-photo-reel__scene';
+      foregroundScene.style.height = sceneStyle.height;
+      foregroundScene.style.perspective = sceneStyle.perspective;
+      foregroundScene.style.perspectiveOrigin = sceneStyle.perspectiveOrigin;
+      frontLayer.append(foregroundScene);
+      photoViewer.append(frontLayer);
+      frontCards = nearer.map((neighbor) => {
+        const marker = document.createComment('foreground card position');
+        neighbor.before(marker);
+        foregroundScene.append(neighbor);
+        return { neighbor, marker };
+      });
+    }
+
+    const returnTime = Math.max(1, Number(transition.currentTime) || 0);
+    for (const neighborTransition of stackTransitions) {
+      const currentTime = Number(neighborTransition.currentTime) || 0;
+      if (!currentTime) {
+        neighborTransition.cancel();
+        continue;
+      }
+      neighborTransition.updatePlaybackRate(-currentTime / (returnTime * .85));
+      neighborTransition.play();
+    }
+    transition.onfinish = () => {
+      if (!settlePoses) {
+        finishClose();
+        return;
+      }
+
+      returnCardToScene();
+      const surface = card.querySelector('.home-photo-reel__surface');
+      settleTransition = surface.animate(settlePoses, {
+        duration: 360, easing: 'cubic-bezier(.33, 0, .35, 1)', fill: 'both'
+      });
+      settleTransition.onfinish = finishClose;
+    };
+    transition.reverse();
+    clipTransition?.reverse();
+  }
+
+  closeButton.addEventListener('click', closePhoto);
+  photoViewer.addEventListener('click', (event) => {
+    if (event.target === photoViewer) closePhoto();
+  });
+  photoViewer.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closePhoto();
+  });
+  function returnCardToScene() {
+    if (!anchor) return;
+    transition?.cancel();
+    clipTransition?.cancel();
+    transition = undefined;
+    clipTransition = undefined;
+    card.classList.remove('is-hovered');
+    for (const property of ['width', 'height', 'transform', '--photo-glass']) card.style.removeProperty(property);
+    frontCards.forEach(({ neighbor, marker }) => marker.replaceWith(neighbor));
+    frontCards = [];
+    frontLayer?.remove();
+    frontLayer = undefined;
+    anchor.replaceWith(card);
+    anchor = undefined;
+  }
+
+  function restoreCard() {
+    if (!card) return;
+    returnCardToScene();
+    settleTransition?.cancel();
+    stackTransitions.forEach((neighborTransition) => neighborTransition.cancel());
+    stackTransitions = [];
+    settleTransition = undefined;
+    settlePoses = undefined;
+    card = undefined;
+    closing = false;
+    photoReel.dispatchEvent(new Event('closephoto'));
+  }
+
+  function finishClose() {
+    restoreCard();
+    photoViewer.close();
+  }
+
+  photoViewer.addEventListener('close', () => {
+    if (caption) caption.hidden = true;
+    caption = undefined;
+    captionTransition?.cancel();
+    captionTransition = undefined;
+    restoreCard();
+    photoReel.focus({ preventScroll: true });
+  });
+
+  photoReel.addEventListener('click', (event) => {
+    if (photoReel.classList.contains('is-interactive')) return;
+    const photo = event.target.closest('.home-photo-reel__card img');
+    if (photo) photoReel.dispatchEvent(new CustomEvent('openphoto', { detail: photo }));
+  });
+}
+
+if (photoReel && !reducePhotoMotion.matches) {
+  const cards = [...photoReel.querySelectorAll('.home-photo-reel__card')];
+  const half = cards.length / 2;
+  const canHoverReel = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const cardCorners = new Map();
+  let position = 0;
+  let target = 0;
+  let frame = 0;
+  let drag;
+  let pointer;
+  let hoveredCard;
+  let hoverBlockedCard;
+  let selectedCard;
+
+  function cardAt(cursor) {
+    let hit;
+    let nearestOffset = Infinity;
+    if (cursor) {
+      for (const [card, corners] of cardCorners) {
+        const offset = Number(card.style.getPropertyValue('--offset'));
+        if (offset >= nearestOffset || Math.abs(offset) >= half - .05 || !card.offsetHeight) continue;
+
+        const points = corners.map((corner) => corner.getBoundingClientRect());
+        const sides = points.map((point, index) => {
+          const next = points[(index + 1) % points.length];
+          return (next.x - point.x) * (cursor.y - point.y) - (next.y - point.y) * (cursor.x - point.x);
+        });
+        if (sides.every((side) => side >= 0) || sides.every((side) => side <= 0)) {
+          hit = card;
+          nearestOffset = offset;
+        }
+      }
+    }
+
+    return hit;
+  }
+
+  function updateHover() {
+    const hit = !selectedCard && !drag && canHoverReel.matches ? cardAt(pointer) : undefined;
+    if (hoverBlockedCard && pointer && hit !== hoverBlockedCard) hoverBlockedCard = undefined;
+    if (hit && hit === hoverBlockedCard) return;
+    if (hoveredCard === hit) return;
+    hoveredCard?.classList.remove('is-hovered');
+    hit?.classList.add('is-hovered');
+    hoveredCard = hit;
+  }
+
+  function render() {
+    cards.forEach((card, index) => {
+      const offset = ((index - position + half) % cards.length + cards.length) % cards.length - half;
+      card.style.setProperty('--offset', offset);
+      card.style.setProperty('--visibility', Math.min(1, (half - Math.abs(offset)) * 2));
+    });
+  }
+
+  function animate() {
+    const remaining = target - position;
+    position = Math.abs(remaining) < .001 ? target : position + remaining * .13;
+    render();
+    updateHover();
+    frame = position === target ? 0 : requestAnimationFrame(animate);
+  }
+
+  function move(amount) {
+    if (selectedCard) return;
+    target += amount;
+    if (!frame) frame = requestAnimationFrame(animate);
+  }
+
+  const edgeSample = document.createElement('canvas');
+  edgeSample.width = 6;
+  edgeSample.height = 48;
+  const edgeContext = edgeSample.getContext('2d', { willReadFrequently: true });
+
+  function updateRightEdge(photo) {
+    const { naturalWidth, naturalHeight } = photo;
+    if (!edgeContext || !naturalWidth || !naturalHeight) return;
+
+    const stripWidth = Math.max(1, naturalWidth * .025);
+    edgeContext.clearRect(0, 0, edgeSample.width, edgeSample.height);
+    edgeContext.drawImage(photo, naturalWidth - stripWidth, 0, stripWidth, naturalHeight,
+      0, 0, edgeSample.width, edgeSample.height);
+
+    let pixels;
+    try {
+      pixels = edgeContext.getImageData(0, 0, edgeSample.width, edgeSample.height).data;
+    } catch {
+      return;
+    }
+
+    const stops = [];
+    const bandSize = edgeSample.width * 6 * 4;
+    for (let start = 0; start < pixels.length; start += bandSize) {
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let weight = 0;
+      for (let pixel = start; pixel < start + bandSize; pixel += 4) {
+        const alpha = pixels[pixel + 3];
+        red += pixels[pixel] * alpha;
+        green += pixels[pixel + 1] * alpha;
+        blue += pixels[pixel + 2] * alpha;
+        weight += alpha;
+      }
+      const color = [red, green, blue].map((channel) => Math.round(channel / (weight || 1)));
+      stops.push(weight ? `rgb(${color.join(' ')})` : 'transparent');
+    }
+
+    photo.closest('.home-photo-reel__card').style.setProperty(
+      '--card-right-edge', `linear-gradient(${stops.join(', ')})`
+    );
+  }
+
+  cards.forEach((card) => {
+    const photo = card.querySelector('img');
+    function sizeCard() {
+      const width = photo.naturalWidth || Number(photo.getAttribute('width'));
+      const height = photo.naturalHeight || Number(photo.getAttribute('height'));
+      if (width && height) card.style.setProperty('--reel-photo-width', Math.min(1, width / height));
+      updateRightEdge(photo);
+    }
+
+    sizeCard();
+    photo.addEventListener('load', sizeCard);
+    card.style.setProperty('--card-photo', `url(${JSON.stringify(photo.src)})`);
+    const surface = document.createElement('div');
+    surface.className = 'home-photo-reel__surface';
+    const face = document.createElement('div');
+    face.className = 'home-photo-reel__face';
+    const softEdge = photo.cloneNode();
+    softEdge.className = 'home-photo-reel__soft-edge';
+    softEdge.alt = '';
+    face.append(softEdge, photo);
+    const seam = document.createElement('span');
+    seam.className = 'home-photo-reel__seam';
+    seam.setAttribute('aria-hidden', 'true');
+    surface.append(seam, face);
+    card.append(surface);
+    const corners = [[0, 0], [100, 0], [100, 100], [0, 100]].map(([x, y]) => {
+      const corner = document.createElement('span');
+      corner.className = 'home-photo-reel__corner';
+      corner.style.left = `${x}%`;
+      corner.style.top = `${y}%`;
+      corner.setAttribute('aria-hidden', 'true');
+      card.append(corner);
+      return corner;
+    });
+    cardCorners.set(card, corners);
+  });
+  render();
+  const inputSurface = document.createElement('div');
+  inputSurface.className = 'home-photo-reel__input';
+  inputSurface.setAttribute('aria-hidden', 'true');
+  photoReel.append(inputSurface);
+  photoReel.classList.add('is-interactive');
+
+  inputSurface.addEventListener('wheel', (event) => {
+    if (event.ctrlKey) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? inputSurface.clientHeight : 1;
+    const delta = event.deltaX + event.deltaY;
+    if (!delta) return;
+    if (event.cancelable) event.preventDefault();
+    move(-delta * unit / 125);
+  }, { passive: false });
+
+  inputSurface.addEventListener('pointerdown', (event) => {
+    if (selectedCard || !event.isPrimary || event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, startX: event.clientX, startY: event.clientY, moved: false };
+    inputSurface.setPointerCapture(event.pointerId);
+  });
+  inputSurface.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') {
+      pointer = { x: event.clientX, y: event.clientY };
+      if (!frame) updateHover();
+    }
+    if (drag?.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    move((drag.x - event.clientX) / 100);
+    drag.x = event.clientX;
+  });
+  function openCard(card) {
+    const photo = card?.querySelector('img:not(.home-photo-reel__soft-edge)');
+    if (!photo?.naturalWidth || !photo.naturalHeight || selectedCard) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    target = position;
+    selectedCard = card;
+    pointer = undefined;
+    card.classList.add('is-selected');
+    photoReel.dispatchEvent(new CustomEvent('openphoto', { detail: photo }));
+  }
+
+  photoReel.addEventListener('closephoto', () => {
+    if (!selectedCard) return;
+    hoverBlockedCard = selectedCard;
+    selectedCard.classList.remove('is-selected');
+    selectedCard = undefined;
+    updateHover();
+  });
+
+  inputSurface.addEventListener('pointerup', (event) => {
+    if (drag?.id !== event.pointerId || drag.moved) return;
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 6) return;
+    openCard(cardAt({ x: event.clientX, y: event.clientY }));
+  });
+  inputSurface.addEventListener('lostpointercapture', () => {
+    drag = undefined;
+    updateHover();
+  });
+  inputSurface.addEventListener('pointerleave', () => {
+    pointer = undefined;
+    if (!selectedCard) hoverBlockedCard = undefined;
+    updateHover();
+  });
+  photoReel.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      const currentIndex = (Math.round(position) % cards.length + cards.length) % cards.length;
+      openCard(hoveredCard || cards[currentIndex]);
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    move(event.key === 'ArrowRight' ? 1 : -1);
+  });
+}
+
+document.addEventListener('click', (event) => {
+  document.querySelectorAll('.home-work-grid__about[open]').forEach((about) => {
+    if (!about.contains(event.target)) {
+      about.open = false;
+    }
+  });
+});
+
+for (const preview of document.querySelectorAll('.home-work-grid__tile')) {
+  const canAnimate = window.matchMedia(
+    '(min-width: 64em) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+  );
+  const about = preview.querySelector('.home-work-grid__about');
+  const radius = 120;
+  const movement = { stiffness: 250, damping: 18, mass: 1 };
+  const scaling = { stiffness: 400, damping: 25, mass: .6 };
+  const x = { value: 0, velocity: 0, target: 0, rest: 0 };
+  const y = { ...x };
+  const scale = { value: 1, velocity: 0, target: 1, rest: 1 };
+  let frame = 0;
+  let lastTime = 0;
+
+  function advanceSpring(axis, { stiffness, damping, mass }, dt) {
+    const acceleration = (stiffness * (axis.target - axis.value) - damping * axis.velocity) / mass;
+    axis.velocity += acceleration * dt;
+    axis.value += axis.velocity * dt;
+  }
+
+  function renderPreview(time) {
+    const elapsed = Math.max(0, Math.min((time - lastTime) / 1000, .05));
+    lastTime = time;
+    const steps = Math.max(1, Math.ceil(elapsed * 240));
+    const dt = elapsed / steps;
+    for (let step = 0; step < steps; step++) {
+      advanceSpring(x, movement, dt);
+      advanceSpring(y, movement, dt);
+      advanceSpring(scale, scaling, dt);
+    }
+
+    const settled = [x, y, scale].every((axis) => {
+      const tolerance = axis === scale ? .00002 : .002;
+      return Math.abs(axis.target - axis.value) < tolerance && Math.abs(axis.velocity) < tolerance;
+    });
+    if (settled) {
+      for (const axis of [x, y, scale]) {
+        axis.value = axis.target;
+        axis.velocity = 0;
+      }
+    }
+
+    const { style } = preview;
+    if (settled && x.value === 0 && y.value === 0 && scale.value === 1) {
+      style.removeProperty('--work-preview-translation');
+      style.removeProperty('--work-preview-scale');
+    } else {
+      style.setProperty('--work-preview-translation', `${x.value}px ${y.value}px`);
+      style.setProperty('--work-preview-scale', scale.value);
+    }
+    frame = settled ? 0 : requestAnimationFrame(renderPreview);
+  }
+
+  function setPreviewTarget(dx = radius, dy = 0) {
+    const influence = Math.max(0, 1 - Math.hypot(dx, dy) / radius) ** 2;
+    x.target = dx * influence * 28 / radius;
+    y.target = dy * influence * 28 / radius;
+    scale.target = 1 + .06 * influence;
+    if (!frame) {
+      lastTime = performance.now();
+      frame = requestAnimationFrame(renderPreview);
+    }
+  }
+
+  preview.addEventListener('pointermove', (event) => {
+    if (!canAnimate.matches || event.pointerType !== 'mouse' || about?.open) return;
+    const { left, top, width, height } = preview.getBoundingClientRect();
+    setPreviewTarget(event.clientX - left - width / 2, event.clientY - top - height / 2);
+  });
+  preview.addEventListener('pointerleave', () => setPreviewTarget());
+  about?.addEventListener('toggle', () => {
+    if (about.open) setPreviewTarget();
+  });
+  canAnimate.addEventListener('change', () => {
+    if (canAnimate.matches) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const axis of [x, y, scale]) {
+      axis.value = axis.target = axis.rest;
+      axis.velocity = 0;
+    }
+    preview.style.removeProperty('--work-preview-translation');
+    preview.style.removeProperty('--work-preview-scale');
+  });
 }
 
 const moscowTime = document.querySelector('.home-header__time');
@@ -446,7 +1037,3 @@ if (heroConfetti) {
 
   scheduleDots();
 }
-
-document.getElementById('home-luxy')?.addEventListener('load', initDesktopScroll);
-desktopScroll.addEventListener('change', initDesktopScroll);
-initDesktopScroll();

@@ -1,7 +1,49 @@
 (() => {
   const desktopNavigation = document.querySelector('.site-navigation');
   if (!desktopNavigation) return;
-  const homeMenuSlot = document.querySelector('.home-intro__menu');
+  const menuSlot = document.querySelector('.site-menu');
+
+  if (menuSlot) {
+    let previousScrollY = Math.max(0, window.scrollY);
+    let touchStartY;
+    let hideMenuTimer;
+
+    function hideFloatingMenu() {
+      menuSlot.dataset.scrollHidden = 'true';
+    }
+
+    function showFloatingMenu() {
+      menuSlot.dataset.scrollHidden = 'false';
+      window.clearTimeout(hideMenuTimer);
+      if (window.scrollY > 0) hideMenuTimer = window.setTimeout(hideFloatingMenu, 2400);
+    }
+
+    window.addEventListener('scroll', () => {
+      const scrollY = Math.max(0, window.scrollY);
+      if (scrollY === 0 || scrollY < previousScrollY) {
+        showFloatingMenu();
+      } else if (scrollY > previousScrollY) {
+        window.clearTimeout(hideMenuTimer);
+        hideFloatingMenu();
+      }
+      previousScrollY = scrollY;
+    }, { passive: true });
+
+    window.addEventListener('wheel', (event) => {
+      if (window.scrollY <= 0 && event.deltaY < 0) showFloatingMenu();
+    }, { passive: true });
+
+    window.addEventListener('touchstart', (event) => {
+      touchStartY = event.touches[0]?.clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (event) => {
+      if (window.scrollY <= 0 && event.touches[0]?.clientY > touchStartY + 4) showFloatingMenu();
+    }, { passive: true });
+
+    menuSlot.addEventListener('focusin', showFloatingMenu);
+    showFloatingMenu();
+  }
 
   const currentHref = desktopNavigation.querySelector('[aria-current="page"]')?.getAttribute('href');
   const morphIcon = '<span class="navigation-morph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="3" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/></svg></span>';
@@ -108,10 +150,35 @@
 
   const desktopLinks = document.createElement('div');
   desktopLinks.className = 'desktop-navigation__links';
+  const canRollMenuLabel = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  function rollLabelOnHover(item, label, before = null) {
+    const rollingLabel = document.createElement('span');
+    rollingLabel.className = 'desktop-navigation__rolling-label';
+    if (item.tagName === 'A') {
+      item.setAttribute('aria-label', label);
+      rollingLabel.setAttribute('aria-hidden', 'true');
+    }
+    Array.from(label).forEach((character, index) => {
+      const letter = document.createElement('span');
+      letter.textContent = character;
+      letter.style.setProperty('--letter-delay', `${(index + 1) * 50}ms`);
+      rollingLabel.append(letter);
+    });
+    item.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse' && canRollMenuLabel.matches) {
+        rollingLabel.classList.add('is-rolling');
+      }
+    });
+    const resetRoll = () => rollingLabel.classList.remove('is-rolling');
+    rollingLabel.lastElementChild.addEventListener('animationend', resetRoll);
+    rollingLabel.lastElementChild.addEventListener('animationcancel', resetRoll);
+    item.insertBefore(rollingLabel, before);
+  }
+
   [
     { label:'Саша Пронченко', href:'index.html', image:'assets/home/images/portrait.jpg' },
     { label:'Pinterest', href:'pinterest.html', image:'assets/icons/navigation/pinterest-menu.png' },
-    { label:'Орбита', icon:'orbita' }
+    { label:'Орбита', href:'orbita.html', icon:'orbita' }
   ].forEach(({ label, href, image, icon }) => {
     const isCurrent = Boolean(href && href === currentHref);
     const item = document.createElement(href && !isCurrent ? 'a' : 'span');
@@ -125,14 +192,16 @@
       thumbnail.classList.add(`desktop-navigation__thumbnail--${icon}`);
       thumbnail.setAttribute('aria-hidden', 'true');
     }
-    item.append(thumbnail, label);
+    item.append(thumbnail);
     if (isCurrent) {
       item.setAttribute('aria-current', 'page');
     } else if (href) {
       item.href = href;
+      rollLabelOnHover(item, label);
     } else {
       item.setAttribute('aria-disabled', 'true');
     }
+    if (item.tagName !== 'A') item.append(label);
     desktopLinks.append(item);
   });
 
@@ -141,10 +210,16 @@
   desktopFooter.innerHTML = `<div>Product Designer
     <div class="desktop-navigation__status"><span class="desktop-navigation__pulse" aria-hidden="true"></span>Open to work</div>
   </div><span class="desktop-navigation__telegram">Telegram<img src="assets/home/images/arrow-up-right.svg" alt="" width="20" height="20"></span>`;
+  const animatedLinks = document.querySelectorAll('.home-work-grid__case-link');
+  const telegram = desktopFooter.querySelector('.desktop-navigation__telegram');
+  [telegram, ...animatedLinks].forEach((item) => {
+    const label = item.firstChild;
+    rollLabelOnHover(item, label.textContent.trim(), label);
+    label.remove();
+  });
   desktopMenu.append(desktopHeader, desktopLinks, desktopFooter);
   desktopOverlay.append(desktopMenu);
-  (homeMenuSlot || document.body).append(desktopTrigger, mobileTrigger);
-  (homeMenuSlot || document.body).append(desktopOverlay);
+  (menuSlot || document.body).append(desktopTrigger, mobileTrigger, desktopOverlay);
 
   let desktopOpen = false;
   let desktopScrollY = 0;

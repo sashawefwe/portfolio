@@ -19,8 +19,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;family=Onest:wght@400;450;500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="home.css?v=20261126-3">
-  <link rel="stylesheet" href="navigation.css?v=20261125-13">
+  <link rel="stylesheet" href="home.css?v=20261211-2">
+  <link rel="stylesheet" href="navigation.css?v=20261127-3">
 </head>
 <body class="home-page">
   <nav class="site-navigation" aria-label="Основная навигация">
@@ -32,22 +32,22 @@
       <a href="pinterest.html">
         <span>Pinterest</span>
       </a>
-      <span class="site-navigation__item" aria-disabled="true">
+      <a href="orbita.html">
         <span>Орбита</span>
-      </span>
+      </a>
     </div>
     <div class="site-navigation__utilities">
       <span class="site-navigation__item" aria-disabled="true">Telegram</span>
       <span class="site-navigation__item" aria-disabled="true">CV</span>
     </div>
   </nav>
-  <div class="home-intro__menu">
-    <span class="home-intro__cv">CV</span>
+  <div class="site-menu">
+    <span class="site-menu__cv">CV</span>
   </div>
   <main id="luxy">
     <div class="home-hero">
       <div class="home-intro-guides">
-        <p class="home-intro__text">Я Саша, и я проектирую цифровые продукты. Не спешу исправлять шаги, пока не пойму, ту ли задачу мы решаем. Так решения часто выходят проще и полезнее.</p>
+        <p class="home-intro__text">Я Саша, и я проектирую цифровые продукты. Сейчас мне интересно изучать рабочие процессы и улучшать сценарии для пользователей.</p>
         <figure class="home-hero__portrait">
           <img src="assets/home/images/portrait.jpg" alt="Саша Пронченко">
         </figure>
@@ -62,40 +62,176 @@
       <div class="home-work-grid">
         <article class="home-work-grid__tile home-work-grid__tile--pinterest">
           <h2 class="home-work-grid__badge">Pinterest</h2>
+          <a class="home-work-grid__preview-link" href="pinterest.html" aria-label="Смотреть кейс Pinterest"></a>
+          <details class="home-work-grid__about">
+            <summary>О проекте <span aria-hidden="true"></span></summary>
+            <div class="home-work-grid__description">
+              <p>В Pinterest я пересобрала три сценария: сохранение, удаление и перенос пинов, чтобы управлять коллекциями стало проще.</p>
+              <a class="home-work-grid__case-link" href="pinterest.html">
+                Смотреть кейс
+                <img src="assets/home/images/arrow-up-right.svg" width="16" height="16" alt="">
+              </a>
+            </div>
+          </details>
         </article>
         <article class="home-work-grid__tile home-work-grid__tile--orbita">
           <h2 class="home-work-grid__badge">Орбита</h2>
           <p class="home-work-grid__status">
             <img src="assets/home/images/circle-progress.svg" width="15" height="15" alt="">
-            In progress
+            Coming soon
           </p>
           <p class="home-work-grid__phrase">Собираю интерфейс</p>
+          <details class="home-work-grid__about">
+            <summary>О проекте <span aria-hidden="true"></span></summary>
+            <div class="home-work-grid__description">
+              <p>Орбита объединяет сервисы для самостоятельных риелторов в одной подписке. Подключение новых клиентов требовало много ручных действий в разных системах. Я пересобрала процесс от оплаты до выдачи доступов, чтобы администратор мог быстрее подключать риелторов.</p>
+              <a class="home-work-grid__case-link" href="orbita.html">
+                Смотреть кейс
+                <img src="assets/home/images/arrow-up-right.svg" width="16" height="16" alt="">
+              </a>
+            </div>
+          </details>
+        </article>
+        <article class="home-work-grid__tile home-work-grid__tile--extra">
+          <h2 class="home-work-grid__badge">Ещё кое-что</h2>
         </article>
       </div>
-      <section class="home-player" aria-label="Аудиоплеер">
-        <div class="home-player__record-window">
-          <img class="home-player__record" src="assets/home/images/vinyl%20disk.png" width="1254" height="1254" alt="">
+      <div class="home-work-note">
+        <p>Работая над этими проектами, я поняла, как полезно выходить за рамки первоначальной задачи. Теперь мне интересно проходить по всему сценарию, спрашивая себя: а что человеку здесь на самом деле нужно? И&nbsp;наблюдать, как после этого меняется сам сценарий. Иногда от первоначального флоу почти ничего не остаётся.</p>
+      </div>
+      <div class="home-outside-work">
+        <div class="home-outside-work__pair">
+          <section class="home-player" aria-label="Аудиоплеер">
+            <div class="home-player__record-window">
+              <img class="home-player__record" src="assets/home/images/vinyl%20disk.png" width="1254" height="1254" alt="">
+            </div>
+            <button class="home-player__toggle" type="button" aria-label="Воспроизвести" disabled>
+              <img class="home-player__play" src="assets/home/images/player-play.svg" width="20" height="20" alt="">
+              <img class="home-player__pause" src="assets/icons/video/pause.svg" width="20" height="20" alt="">
+              <span class="home-player__equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </button>
+            <h2 class="home-player__title">2000</h2>
+            <p class="home-player__artist">Mietze Conte</p>
+            <div class="home-player__progress">
+              <span class="home-player__elapsed">0:00</span>
+              <input class="home-player__seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Позиция воспроизведения" disabled>
+              <span class="home-player__duration">–:––</span>
+            </div>
+            <p class="home-player__error" role="status" hidden></p>
+            <audio preload="metadata" src="assets/home/images/mietze_conte_2000.mp3"></audio>
+          </section>
+          <div class="home-outside-work__portrait-frame" aria-hidden="true"></div>
+          <p class="home-outside-work__intro">Включайте трек — <span>он сейчас про меня</span> — и листайте карточки. Там кое-что из моей жизни.</p>
         </div>
-        <button class="home-player__toggle" type="button" aria-label="Воспроизвести" disabled>
-          <img class="home-player__play" src="assets/home/images/player-play.svg" width="20" height="20" alt="">
-          <img class="home-player__pause" src="assets/icons/video/pause.svg" width="20" height="20" alt="">
-          <span class="home-player__equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        </button>
-        <h2 class="home-player__title">2000</h2>
-        <p class="home-player__artist">Mietze Conte</p>
-        <div class="home-player__progress">
-          <span class="home-player__elapsed">0:00</span>
-          <input class="home-player__seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Позиция воспроизведения" disabled>
-          <span class="home-player__duration">–:––</span>
+        <div class="home-photo-reel" role="region" aria-label="Фотогалерея" tabindex="0">
+          <div class="home-photo-reel__scene">
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/me.jpg" width="959" height="1280" alt="Саша" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/coffee.jpg" width="960" height="1280" alt="Кофе" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/candlesticks.jpg" width="266" height="203" alt="Подсвечники" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/plants.jpg" width="960" height="1280" alt="Растения" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/liminal.jpg" width="1080" height="810" alt="Лиминальное пространство" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/smiskis.jpg" width="736" height="981" alt="Фигурки Smiski" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/home.jpg" width="800" height="600" alt="Мой уголок дома" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/gift.jpg" width="960" height="1280" alt="Подарок" loading="lazy"></figure>
+            <figure class="home-photo-reel__card"><img src="assets/home/images/about/gift2.jpg" width="960" height="1280" alt="Подарочная упаковка" loading="lazy"></figure>
+          </div>
         </div>
-        <p class="home-player__error" role="status" hidden></p>
-        <audio preload="metadata" src="assets/home/images/mietze_conte_2000.mp3"></audio>
-      </section>
+      </div>
+      <footer class="home-farewell">
+        <div class="home-farewell__heading">
+          <h2>На этом пока всё</h2>
+          <img src="assets/home/images/maneki-neko.png" alt="" width="1122" height="1402" loading="lazy">
+        </div>
+        <p>Заглядывайте ещё — здесь будут появляться новые работы.</p>
+      </footer>
       <div class="home-hero__confetti" aria-hidden="true"></div>
     </div>
   </main>
-  <script id="home-luxy" async src="https://min30327.github.io/luxy.js/dist/js/luxy.js"></script>
-  <script async src="home.js?v=20261126-6"></script>
-  <script src="navigation.js?v=20261125-5"></script>
+  <dialog class="home-photo-viewer" aria-label="Просмотр фотографии">
+    <button class="home-photo-viewer__close" type="button" aria-label="Закрыть фотографию">×</button>
+    <div class="home-photo-viewer__stage"></div>
+    <div class="home-photo-viewer__details" data-photo="plants.jpg" hidden>
+      <div class="home-photo-viewer__gallery">
+        <img src="assets/home/images/about/dragon_skin.jpg" alt="Алоказия «Шкура дракона»" loading="lazy">
+        <img src="assets/home/images/about/sinuata.jpg" alt="Алоказия синуата" loading="lazy">
+      </div>
+      <div class="home-photo-viewer__caption">
+        <p>Это моя маленькая коллекция растений.</p>
+        <p>Большой листик слева — алоказия «Шкура дракона». Я купила её ещё совсем маленькой деткой. А листик поменьше справа — алоказия «Синуата», которую я вырастила из клубня.</p>
+        <p>Ещё внизу виднеется веточка хойи «Сильвер Эскимо». Её подарила мне сестра, когда та была ещё маленьким черенком.</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="gift2.jpg" hidden>
+      <div class="home-photo-viewer__gallery">
+        <img src="assets/home/images/about/reference_gift2.jpg" alt="Референс подарочной упаковки" loading="lazy">
+      </div>
+      <div class="home-photo-viewer__caption">
+        <p>В последнее время мне особенно нравится продумывать не только сами подарки, но и их упаковку. Пока я её готовлю, мне кажется, будто я уже провожу время с человеком, которому предназначается подарок. Думаю о нём и о том, как хочется его порадовать.</p>
+        <p>Пока я нахожу идеи на Pinterest и пробую их повторить. Маленькое фото сверху — референс, а большое — то, что получилось у меня.</p>
+        <p>Открытку я сделала сама и распечатала в типографии. Полосатую бумагу тоже пришлось печатать самостоятельно — нигде не нашла подходящую. И ленточка обязательно должна была быть бархатной, цвета бабл-гам. Это важно!</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="gift.jpg" hidden>
+      <div class="home-photo-viewer__gallery">
+        <img src="assets/home/images/about/reference_gift.jpg" alt="Референс подарочной упаковки" loading="lazy">
+        <img src="assets/home/images/about/process.jpg" alt="Процесс украшения подарка" loading="lazy">
+      </div>
+      <div class="home-photo-viewer__caption">
+        <p>В другой карточке я уже рассказывала, как люблю упаковывать подарки: так мне кажется, будто я уже провожу время с человеком, которому предназначается подарок. Думаю о нём и о том, как хочется его порадовать.</p>
+        <p>На этот раз я купила коробку, глянцевую бумагу и целую кучу наклеек-бриллиантиков. Завершающий штрих - бело-голубая ленточка в клетку. Потом весь вечер украшала подарок под сериал и была самым счастливым человеком на свете!</p>
+        <p>Идею нашла на Pinterest: маленькое фото сверху — референс, а большое — то, что получилось у меня.</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="coffee.jpg" hidden>
+      <div class="home-photo-viewer__caption">
+        <p>Каждое утро на работе я начинаю с маленького кофейного ритуала.</p>
+        <p>Ставлю кипятиться чайник, достаю весы, фильтр и отмеряю 11 граммов молотого кофе сорта «Батч Брю». Когда вода закипит, даю ей три минуты немного остыть, чтобы кофе не горчил. Потом переливаю её в чайник с длинным тонким носиком и ещё три минуты постепенно проливаю кофе прямо в термос. На 11 граммов кофе — 190 мл воды. Так получается приятная кислинка без горечи.</p>
+        <p>Мне нравится эта последовательность действий: всё отмерить, подготовить, аккуратно заварить. В такие моменты я чувствую себя немного мастером своего дела.</p>
+        <p>А ещё люблю, когда в офисе пока никого нет, из окна веет прохладой, доносится шум города и пахнет свежим кофе.</p>
+        <p>Ну и самое приятное — после всех этих приготовлений наконец выпить его с чем-нибудь сладким!</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="candlesticks.jpg" hidden>
+      <div class="home-photo-viewer__caption">
+        <p>У меня есть небольшая коллекция подсвечников. Три из них я нашла на Авито: выбирала не только те, что нравились сами по себе, но и те, которые красиво сочетались бы друг с другом.</p>
+        <p>Так у меня появились серебристый стеклянный подсвечник, золотой на блюдце с перламутровыми вставками и нежный бело-голубой фарфоровый подсвечник Кисловодского завода.</p>
+        <p>А четвёртый я нашла у сестры дома — мне понравился узор на этой маленькой керамической вазочке.</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="smiskis.jpg" hidden>
+      <div class="home-photo-viewer__caption">
+        <p>У меня есть маленькая коллекция из четырёх смискисов, приехавших прямо из Японии.</p>
+        <p>Днём их почти не замечаешь, зато когда я выключаю свет, они начинают светиться. И каждый раз это становится неожиданным напоминанием о том, что они у меня есть!</p>
+        <p>Трое поселились рядом с моими растениями: двое сидят у горшков, а один забрался на лампу и наблюдает за всем сверху. Четвёртый живёт в шкафу.</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="home.jpg" hidden>
+      <div class="home-photo-viewer__caption">
+        <p>Мне кажется, атмосферу дома больше всего создаёт освещение. Поэтому верхний свет я почти никогда не включаю — вместо него у меня три светильника.</p>
+        <p>Торшер и настольную лампу я нашла на Авито, а фонарик из рисовой бумаги украсила бумажными фигурками, которые сама распечатала и вырезала.</p>
+        <p>Люблю устроиться на тонком матрасе прямо на полу, включить светильники, поставить музыку на телевизоре и просто проводить так время.</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="liminal.jpg" hidden>
+      <div class="home-photo-viewer__caption">
+        <p>Я очень люблю лиминальные пространства. Но не столько странные и пугающие места, сколько те, где можно побыть одной и никуда не спешить.</p>
+        <p>Например, мне нравится представлять, как я еду в почти пустом японском поезде или нахожусь на космическом корабле. Неважно, куда они направляются. Мне нравится само ощущение, что я просто еду, смотрю в окно и ничего от меня не требуется.</p>
+        <p>Иногда я включаю <a href="https://www.youtube.com/watch?v=w0PkUdrSUTI&amp;t=37s" target="_blank" rel="noopener noreferrer">видео с таким пространством</a> и просто лежу, смотрю. Мне становится спокойно и уютно. Что-то вроде маленькой медитации.</p>
+        <p>А ещё я обожаю эстетику сериала «Severance». Эти бесконечные коридоры, пустые помещения и необычная атмосфера меня просто завораживают.</p>
+      </div>
+    </div>
+    <div class="home-photo-viewer__details" data-photo="me.jpg" hidden>
+      <div class="home-photo-viewer__gallery">
+        <img src="assets/home/images/about/me2.jpg" alt="Дополнительное фото Саши" loading="lazy">
+        <img src="assets/home/images/about/me3.jpg" alt="Ещё одно фото Саши" loading="lazy">
+      </div>
+      <div class="home-photo-viewer__caption">
+        <p>Это собственно я!</p>
+      </div>
+    </div>
+  </dialog>
+  <script defer src="https://min30327.github.io/luxy.js/dist/js/luxy.js"></script>
+  <script defer src="home.js?v=20261211-1"></script>
+  <script src="navigation.js?v=20261127-4"></script>
 </body>
 </html>
