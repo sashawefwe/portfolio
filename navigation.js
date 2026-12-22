@@ -188,7 +188,7 @@
   [
     { label:'Саша Пронченко', href:'index.html', image:'assets/home/images/portrait.jpg' },
     { label:'Pinterest', href:'pinterest.html', image:'assets/icons/navigation/pinterest-menu.png' },
-    { label:'Орбита', href:'orbita.html', icon:'orbita' }
+    { label:'Орбита', href:'orbita.html', image:'assets/cases/orbita/orbita-icon.png' }
   ].forEach(({ label, href, image, icon }) => {
     const isCurrent = Boolean(href && href === currentHref);
     const item = document.createElement(href && !isCurrent ? 'a' : 'span');
