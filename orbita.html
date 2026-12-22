@@ -4,13 +4,197 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Орбита — Саша Пронченко</title>
-  <link rel="stylesheet" href="home.css?v=20261127-9">
-  <link rel="stylesheet" href="navigation.css?v=20261127-3">
+  <link rel="icon" type="image/jpeg" href="assets/home/images/favicon.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;450;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="home.css?v=20261222-1">
+  <link rel="stylesheet" href="navigation.css?v=20261214-1">
+  <script src="page-transition.js?v=20261214-1"></script>
   <style>
+    ::selection {
+      background: #ff8a33;
+      color: #000;
+    }
+
+    @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+      #luxy { width: 100%; }
+    }
+
+    @media (max-width: 900px), (prefers-reduced-motion: reduce) {
+      body { height: auto !important; }
+      #luxy { position: static !important; transform: none !important; }
+    }
+
     .orbita-page {
       --page-gutter: clamp(20px, 5vw, 64px);
       padding: var(--page-gutter);
       font: 18px/1.5 "Vela Sans", Arial, sans-serif;
+    }
+
+    .site-navigation + #luxy > .orbita-page {
+      padding-top: var(--site-menu-top);
+    }
+
+    .orbita-top-grid {
+      margin-inline: calc(var(--site-menu-gutter) - var(--page-gutter));
+      margin-block-end: clamp(32px, 5vw, 64px);
+      grid-template-rows: auto;
+    }
+
+    @media (width >= 40em) {
+      .orbita-top-grid {
+        --guide-horizontal: linear-gradient(to right,
+          transparent 2px, var(--guide-line) 2px calc(50% - 1px),
+          transparent calc(50% - 1px) calc(50% + 1px),
+          var(--guide-line) calc(50% + 1px) calc(100% - 2px), transparent 0);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        background:
+          var(--guide-nodes) left / 2px 100%,
+          var(--guide-nodes) 50% / 2px 100%,
+          var(--guide-nodes) right / 2px 100%,
+          var(--guide-horizontal) top / 100% 1px,
+          var(--guide-horizontal) bottom / 100% 1px,
+          var(--guide-divider) left / 1px calc(100% - 4px),
+          var(--guide-divider) 50% / 1px calc(100% - 4px),
+          var(--guide-divider) right / 1px calc(100% - 4px);
+        background-repeat: no-repeat;
+        box-shadow: none;
+      }
+
+      .orbita-top-grid::after { content: none; }
+    }
+
+    .orbita-heading {
+      grid-column: 1;
+      align-self: start;
+      padding: clamp(90px, 9vw, 150px) clamp(18px, 2.5vw, 40px) clamp(36px, 5vw, 80px);
+      padding-left: var(--site-menu-gutter);
+      min-width: 0;
+    }
+
+    .orbita-title {
+      margin: 0;
+      color: #000;
+      font: 450 clamp(30px, 3.5vw, 64px)/1.08 "Onest", Arial, sans-serif;
+      letter-spacing: -0.035em;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .orbita-top-grid::before {
+      content: "";
+      position: absolute;
+      top: calc(.8125rem * 2 + 2.5rem);
+      left: 0;
+      width: 100%;
+      height: 1px;
+      background: var(--guide-line);
+      pointer-events: none;
+    }
+
+    @media (width >= 40em) {
+      .orbita-top-grid::before { width: 50%; }
+    }
+
+    .orbita-cover {
+      display: block;
+      align-self: center;
+      width: calc(100% - 2 * var(--site-menu-gutter));
+      height: auto;
+      margin: var(--site-menu-gutter);
+      border-radius: 12px;
+    }
+
+    .orbita-description {
+      max-width: 720px;
+      margin: clamp(16px, 2vw, 32px) 0 0;
+      color: #000;
+      font: 400 clamp(16px, 1.35vw, 24px)/1.35 "Onest", Arial, sans-serif;
+      letter-spacing: -.01em;
+      text-align: left;
+    }
+
+    .orbita-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 8px;
+      margin: 20px 0 0;
+    }
+
+    .orbita-tags span {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border: 1px solid #000;
+      border-radius: 999px;
+      background: #fff;
+      color: #000;
+      font: 500 clamp(14px, 1vw, 18px)/1.2 "Inter Menu", Inter, Arial, sans-serif;
+    }
+
+    .orbita-summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(40px, 5vw, 80px);
+      margin: 0 calc(var(--site-menu-gutter) - var(--page-gutter)) clamp(40px, 6vw, 80px);
+      padding: clamp(32px, 6vw, 96px) var(--site-menu-gutter);
+      background: var(--portfolio-panel-background);
+      color: #000;
+      font-family: "Onest", Arial, sans-serif;
+    }
+
+    .orbita-summary__left {
+      display: grid;
+      gap: clamp(32px, 4vw, 64px);
+    }
+
+    .orbita-summary h2 {
+      margin: 0 0 20px;
+      color: #000;
+      font: 500 clamp(16px, 1.15vw, 20px)/1.25 "Onest", Arial, sans-serif;
+    }
+
+    .orbita-problem {
+      margin: 0;
+      font: 450 clamp(1.75rem, 1.486rem + 1.13vw, 2.5rem)/1.05 "Onest", Arial, sans-serif;
+    }
+
+    .orbita-summary__task {
+      margin: 0;
+      font: 400 clamp(18px, 1.5vw, 24px)/1.35 "Onest", Arial, sans-serif;
+    }
+
+    .orbita-summary__metrics {
+      display: grid;
+      gap: clamp(24px, 3vw, 48px);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .orbita-summary__metrics li {
+      display: grid;
+      grid-template-columns: clamp(40px, 4vw, 64px) minmax(0, 1fr);
+      align-items: center;
+      gap: 16px;
+      font: 450 clamp(24px, 2.3vw, 34px)/1.15 "Onest", Arial, sans-serif;
+    }
+
+    .orbita-summary__metric-icon {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      font-size: 1.4em;
+    }
+
+    @media (min-width: 901px) {
+      .orbita-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: clamp(64px, 5vw, 80px);
+      }
     }
 
     .orbita-intro {
@@ -46,6 +230,7 @@
     .orbita-stage__comparison h3 {
       margin: 0 0 16px;
       font-size: clamp(24px, 3vw, 40px);
+      text-align: center;
     }
 
     .orbita-stage__comparison img,
@@ -55,17 +240,37 @@
       height: auto;
     }
 
-    .orbita-stage__comparison img + video {
-      margin-block-start: 16px;
+    .orbita-stage__images {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto auto;
+      align-items: start;
+    }
+
+    .orbita-stage__images figure {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      margin: 0;
+    }
+
+    .orbita-stage__images figcaption {
+      padding: 0 8px 8px;
+      font-size: 14px;
+    }
+
+    .orbita-stage__images > figure:nth-child(-n + 2) img {
+      box-sizing: border-box;
+      border-right: 1px solid #ddd;
+    }
+
+    .orbita-stage__video-caption {
+      margin: 16px 0 8px;
     }
 
     @media (min-width: 720px) {
       .orbita-stage__comparison {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .orbita-stage__to-be h3 {
-        text-align: right;
       }
 
       .orbita-overview {
@@ -94,18 +299,40 @@
       <a href="orbita.html" aria-current="page">Орбита</a>
     </div>
   </nav>
+  <div id="luxy">
   <main class="page orbita-page">
+    <div class="home-intro-guides orbita-top-grid">
+      <div class="orbita-heading">
+        <h1 class="orbita-title">Как я ускорила подключение клиентов, чтобы подготовить бизнес к масштабированию</h1>
+        <p class="orbita-description">Администратор сможет справляться с большим потоком подключений, а клиенты — получать качественный сервис без лишнего ожидания.</p>
+        <div class="orbita-tags">
+          <span>Админ-панель</span>
+          <span lang="en">Client onboarding</span>
+        </div>
+      </div>
+      <img class="orbita-cover" src="assets/cases/orbita/orbita_cover.jpg" alt="Монитор с интерфейсом административной панели" width="1199" height="793">
+    </div>
+    <section class="orbita-summary" aria-label="Проблема, задача и результат">
+      <div class="orbita-summary__left">
+        <div>
+          <h2>Проблема</h2>
+          <p class="orbita-problem">подключение даже одного клиента требовало слишком много времени и усилий администратора. При увеличении потока клиентов существующий процесс мог ограничить рост бизнеса.</p>
+        </div>
+        <div>
+          <h2>Задача</h2>
+          <p class="orbita-summary__task">сократить время и трудозатраты на подключение одного клиента, а также предусмотреть возможность параллельного подключения нескольких клиентов.</p>
+        </div>
+      </div>
+      <div>
+        <h2>Результат</h2>
+        <ul class="orbita-summary__metrics" role="list">
+          <li><span class="orbita-summary__metric-icon" aria-label="Снижение">↓</span><span>Активное время администратора на одно подключение</span></li>
+          <li><span class="orbita-summary__metric-icon" aria-label="Снижение">↓</span><span>Общее время подключения клиента</span></li>
+          <li><span class="orbita-summary__metric-icon" aria-label="Увеличение">↑</span><span>Количество параллельных подключений</span></li>
+        </ul>
+      </div>
+    </section>
     <div class="orbita-intro">
-      <p><strong>Проблема:</strong> подключение нового партнёра было слишком ручным и требовало постоянного контроля администратора. Даже одно подключение могло растянуться и забрать много времени, поэтому рост потока клиентов быстро стал бы проблемой.</p>
-      <p><strong>Задача:</strong> ускорить процесс подключения партнёра, чтобы администратор мог справляться с увеличенным потоком клиентов.</p>
-      <p><strong>Результат:</strong></p>
-      <ul>
-        <li>активное время администратора на одно подключение ↓;</li>
-        <li>общее время подключения ↓;</li>
-        <li>количество ручных действий и переключений между системами ↓;</li>
-        <li>количество одновременно обрабатываемых подключений ↑;</li>
-        <li>возможно, количество ошибок / незавершённых подключений ↓.</li>
-      </ul>
       <p><strong>Контекст бизнеса:</strong><br>
         Орбита — это подписка для самостоятельных риелторов, которая объединяет рабочее пространство, профессиональные сервисы и доступ к сообществу.</p>
       <ul>
@@ -136,18 +363,51 @@
       <div class="orbita-stage__comparison">
         <div>
           <h3 lang="en">as-is</h3>
-          <p>Подключение начиналось с попытки вспомнить, какие данные нужны и как найти клиента. Поиск по почте ненадёжный: если адрес записан или введён с ошибкой, система просто ничего не показывает, а клиент всё это время ждёт рядом.</p>
-          <img src="assets/cases/orbita/step_1_as-is.png" alt="Администратор запрашивает паспорт и контакты клиента, сканирует паспорт и ищет карточку клиента по почте." loading="lazy">
+          <p>Клиент только что прошёл тестирование и готов подключиться. Чтобы найти его в системе, прошу написать на листке почту и номер телефона — я не уверена, по каким данным сработает поиск.</p>
+          <div class="orbita-stage__images">
+            <figure>
+              <figcaption>1. Прошу паспорт и контакты</figcaption>
+              <img src="assets/cases/orbita/as-is_step1.png?v=20261213-2" alt="Первый кадр текущего сценария подключения" loading="lazy">
+            </figure>
+            <figure>
+              <figcaption>2. Сканирую паспорт</figcaption>
+              <img src="assets/cases/orbita/as-is_step2.jpg" alt="Второй кадр текущего сценария подключения" loading="lazy">
+            </figure>
+            <figure>
+              <figcaption>3. Пытаюсь найти клиента</figcaption>
+              <img src="assets/cases/orbita/as-is_step3.png" alt="Третий кадр текущего сценария подключения" loading="lazy">
+            </figure>
+          </div>
+          <p class="orbita-stage__video-caption">Вот что дальше происходит в админке</p>
           <video autoplay loop muted playsinline aria-label="Первый этап подключения: as-is">
             <source src="assets/cases/orbita/as-is_step1.webm?v=20261208-2" type="video/webm">
             <a href="assets/cases/orbita/as-is_step1.webm">Скачать видео</a>
           </video>
-          <p>Поиск по номеру телефона не даёт результата, хотя номер введён верно и присутствует в карточке клиента. Система не показывает даже уведомления о том, что пользователь не найден. Поэтому приходится искать клиента по электронной почте.</p>
+          <p>Pain point: каждый раз надеюсь, что получится найти клиента по номеру телефона, но поиск снова ничего не выдаёт. Приходится вручную вводить почту с листочка, надеясь, что я правильно разобрала почерк и клиент не ошибся при регистрации. Всё это время человек стоит рядом и ждёт, а напряжение растёт.</p>
         </div>
         <div class="orbita-stage__to-be">
           <h3 lang="en">to-be</h3>
-          <p>После тестирования система сама показывает свежую карточку клиента — не нужно заново собирать контакты и искать человека вручную.</p>
-          <img src="assets/cases/orbita/step_1_to-be.png" alt="Администратор запрашивает паспорт клиента, сканирует его и открывает карточку клиента в админке." loading="lazy">
+          <p>Клиент только что прошёл тестирование и готов подключиться. Прошу только паспорт — я уже знаю, где найти его карточку. Система сама показывает, кто недавно прошёл тестирование.</p>
+          <div class="orbita-stage__images">
+            <figure>
+              <figcaption>1. Прошу паспорт</figcaption>
+              <img src="assets/cases/orbita/to-be_step1.jpg" alt="Первый кадр нового сценария подключения" loading="lazy">
+            </figure>
+            <figure>
+              <figcaption>2. Сканирую паспорт</figcaption>
+              <img src="assets/cases/orbita/to-be_step2.png" alt="Второй кадр нового сценария подключения" loading="lazy">
+            </figure>
+            <figure>
+              <figcaption>3. Открываю профиль клиента</figcaption>
+              <img src="assets/cases/orbita/to-be_step3.png" alt="Третий кадр нового сценария подключения" loading="lazy">
+            </figure>
+          </div>
+          <p class="orbita-stage__video-caption">Вот что дальше происходит в админке</p>
+          <video autoplay loop muted playsinline aria-label="Первый этап подключения: to-be">
+            <source src="assets/cases/orbita/to-be_step1.webm" type="video/webm">
+            <a href="assets/cases/orbita/to-be_step1.webm">Скачать видео</a>
+          </video>
+          <p><strong>Pain relief: я</strong> больше не переживаю, получится ли найти клиента. Мне не нужно собирать контакты на всякий случай, разбирать почерк и перепроверять данные. Я могу уверенно начать подключение, не заставляя клиента ждать, пока я разбираюсь с поиском.</p>
         </div>
       </div>
     </section>
@@ -210,9 +470,23 @@
       <p>В результате я спроектировала не отдельные улучшения интерфейса, а более устойчивый процесс подключения, в котором меньше ручных действий, скрытых правил и зависимости от памяти администратора.</p>
     </section>
   </main>
+  </div>
   <div class="site-menu">
     <span class="site-menu__cv">CV</span>
   </div>
-  <script src="navigation.js?v=20261127-4"></script>
+  <script src="navigation.js?v=20261214-1"></script>
+  <script>
+    const smoothScroll = matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)');
+    let smoothScrollInitialized = false;
+
+    function initSmoothScroll() {
+      if (smoothScrollInitialized || !smoothScroll.matches || typeof window.luxy?.init !== 'function') return;
+      window.luxy.init({ wrapper: '#luxy', wrapperSpeed: 0.055 });
+      smoothScrollInitialized = true;
+    }
+
+    initSmoothScroll();
+    smoothScroll.addEventListener('change', initSmoothScroll);
+  </script>
 </body>
 </html>

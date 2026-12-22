@@ -3,7 +3,7 @@
 html { scroll-behavior:smooth; }
 body { margin:0; min-width:0; overflow-x:clip; background:#F5F5F7; }
 @media (min-width:901px) {
-  #luxy { width:100%; will-change:transform; backface-visibility:hidden; }
+  #luxy { width:100%; }
 }
 button { font:inherit; }
 .page { min-height:320vh; padding:var(--page-gutter); }

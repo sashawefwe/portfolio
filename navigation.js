@@ -261,6 +261,8 @@
 
   function finishDesktopClose() {
     desktopOverlay.hidden = true;
+    window.removeEventListener('wheel', preventDesktopPageScroll);
+    window.removeEventListener('touchmove', preventDesktopPageScroll);
     desktopMotion.forEach(animation => animation.cancel());
     desktopMotion = [];
     activeTrigger.inert = false;
@@ -275,6 +277,8 @@
     if (open) {
       desktopScrollY = window.scrollY;
       desktopOverlay.hidden = false;
+      window.addEventListener('wheel', preventDesktopPageScroll, { passive: false });
+      window.addEventListener('touchmove', preventDesktopPageScroll, { passive: false });
       activeTrigger.inert = true;
       updateClock();
       if (desktopMenu.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -303,8 +307,6 @@
     event.preventDefault();
   }
 
-  window.addEventListener('wheel', preventDesktopPageScroll, { passive: false });
-  window.addEventListener('touchmove', preventDesktopPageScroll, { passive: false });
   window.addEventListener('scroll', () => {
     if (!desktopOverlay.hidden && window.scrollY !== desktopScrollY) {
       window.scrollTo({ top: desktopScrollY, behavior: 'instant' });

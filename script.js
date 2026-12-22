@@ -16,7 +16,7 @@ const desktopSmoothScroll = window.matchMedia('(min-width:901px)');
 const reducedScrollMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let desktopScrollInitialized = false;
 function initDesktopSmoothScroll() {
-  if (desktopScrollInitialized || !desktopSmoothScroll.matches || reducedScrollMotion.matches || !window.luxy) return;
+  if (desktopScrollInitialized || !desktopSmoothScroll.matches || reducedScrollMotion.matches || typeof window.luxy?.init !== 'function') return;
   window.luxy.init({ wrapper:'#luxy', wrapperSpeed:0.055 });
   desktopScrollInitialized = true;
 }

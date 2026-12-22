@@ -6,7 +6,7 @@ const desktopScroll = window.matchMedia('(min-width: 901px) and (prefers-reduced
 let desktopScrollInitialized = false;
 
 function initDesktopScroll() {
-  if (desktopScrollInitialized || !desktopScroll.matches || !window.luxy) return;
+  if (desktopScrollInitialized || !desktopScroll.matches || typeof window.luxy?.init !== 'function') return;
   window.luxy.init({ wrapper: '#luxy', wrapperSpeed: 0.055 });
   desktopScrollInitialized = true;
 }
@@ -17,6 +17,48 @@ desktopScroll.addEventListener('change', initDesktopScroll);
 const photoReel = document.querySelector('.home-photo-reel');
 const photoViewer = document.querySelector('.home-photo-viewer');
 const reducePhotoMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const extraWork = document.querySelector('#extra-work');
+const extraWorkTrigger = document.querySelector('[aria-controls="extra-work"]');
+if (extraWork && extraWorkTrigger) {
+  const resting = { opacity: 1, transform: 'none' };
+  const collapsed = { opacity: 0, transform: 'translateY(12px) scale(.96)' };
+  let motion;
+
+  extraWorkTrigger.addEventListener('click', () => {
+    if (extraWork.open) return;
+    extraWork.showModal();
+    if (reducePhotoMotion.matches) return;
+    motion = extraWork.animate([collapsed, resting], {
+      duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)'
+    });
+  });
+
+  function closeExtraWork(event) {
+    event.preventDefault();
+    if (extraWork.hasAttribute('data-closing')) return;
+    if (reducePhotoMotion.matches) {
+      extraWork.close();
+      return;
+    }
+
+    const { opacity, transform } = getComputedStyle(extraWork);
+    motion?.cancel();
+    extraWork.setAttribute('data-closing', '');
+    motion = extraWork.animate([{ opacity, transform }, collapsed], {
+      duration: 220, easing: 'cubic-bezier(.4, 0, .8, .35)', fill: 'forwards'
+    });
+    motion.onfinish = () => {
+      extraWork.close();
+      motion.cancel();
+      extraWork.removeAttribute('data-closing');
+    };
+  }
+
+  extraWork.addEventListener('submit', closeExtraWork);
+  extraWork.addEventListener('cancel', closeExtraWork);
+  extraWork.addEventListener('close', () => extraWorkTrigger.focus({ preventScroll: true }));
+}
 
 if (photoReel && photoViewer) {
   const stage = photoViewer.querySelector('.home-photo-viewer__stage');
@@ -34,6 +76,7 @@ if (photoReel && photoViewer) {
   let frontLayer;
   let frontCards = [];
   let closing = false;
+  let lockedScrollY = 0;
 
   function reelZoom() {
     return photoReel.currentCSSZoom
@@ -122,7 +165,10 @@ if (photoReel && photoViewer) {
     anchor = document.createComment('photo position');
     card.before(anchor);
     stage.append(card);
+    lockedScrollY = window.scrollY;
     photoViewer.showModal();
+    window.addEventListener('wheel', preventPageScroll, { passive: false });
+    window.addEventListener('touchmove', preventPageScroll, { passive: false });
     closeButton.focus({ preventScroll: true });
 
     if (!reducePhotoMotion.matches && card.animate) {
@@ -223,6 +269,7 @@ if (photoReel && photoViewer) {
       const foregroundScene = document.createElement('div');
       foregroundScene.className = 'home-photo-reel__scene';
       foregroundScene.style.height = sceneStyle.height;
+      foregroundScene.style.minHeight = sceneStyle.minHeight;
       foregroundScene.style.perspective = sceneStyle.perspective;
       foregroundScene.style.perspectiveOrigin = sceneStyle.perspectiveOrigin;
       frontLayer.append(foregroundScene);
@@ -261,6 +308,21 @@ if (photoReel && photoViewer) {
     transition.reverse();
     clipTransition?.reverse();
   }
+
+  function preventPageScroll(event) {
+    if (!photoViewer.open) return;
+    const scrollArea = event.target instanceof Element
+      ? event.target.closest('.home-photo-viewer__caption, .home-photo-viewer__details.is-below-photo')
+      : null;
+    if (scrollArea && scrollArea.scrollHeight > scrollArea.clientHeight) return;
+    event.preventDefault();
+  }
+
+  window.addEventListener('scroll', () => {
+    if (photoViewer.open && window.scrollY !== lockedScrollY) {
+      window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+    }
+  }, { passive: true });
 
   closeButton.addEventListener('click', closePhoto);
   photoViewer.addEventListener('click', (event) => {
@@ -305,6 +367,8 @@ if (photoReel && photoViewer) {
   }
 
   photoViewer.addEventListener('close', () => {
+    window.removeEventListener('wheel', preventPageScroll);
+    window.removeEventListener('touchmove', preventPageScroll);
     if (caption) caption.hidden = true;
     caption = undefined;
     captionTransition?.cancel();
@@ -320,27 +384,72 @@ if (photoReel && photoViewer) {
   });
 }
 
-if (photoReel && !reducePhotoMotion.matches) {
-  const cards = [...photoReel.querySelectorAll('.home-photo-reel__card')];
-  const half = cards.length / 2;
+if (photoReel) {
+  const scene = photoReel.querySelector('.home-photo-reel__scene');
+  const cards = [...scene.querySelectorAll('.home-photo-reel__card')];
+  const gapSlots = 5;
+  const cycleLength = cards.length + gapSlots;
+  const edgeBuffer = 8;
   const canHoverReel = window.matchMedia('(hover: hover) and (pointer: fine)');
-  const cardCorners = new Map();
+  const cullIdleCards = new URLSearchParams(window.location.search).get('reel-culling') === 'on';
+  const track = new Map();
+  let depthToPerspective = 0;
   let position = 0;
   let target = 0;
   let frame = 0;
+  let lastFrameTime;
+  let direction = 1;
+  let leadSlot = 0;
+  let pendingCompression = 0;
+  let quietTime = 0;
+  let compression;
+  const startDelay = .075;
+  const maxStartGap = .20;
+  const catchUpTime = .14;
+  const releaseTime = .34;
+  const travelHistory = [];
+  let travelTime = 0;
+  let travelLead = 0;
+  let travelDirection = 1;
   let drag;
   let pointer;
   let hoveredCard;
   let hoverBlockedCard;
   let selectedCard;
 
+  function showTrack() {
+    for (const { card } of track.values()) {
+      card.style.removeProperty('visibility');
+    }
+  }
+
+  function updateIdleVisibility() {
+    if (!cullIdleCards || selectedCard) return;
+    const bounds = photoReel.getBoundingClientRect();
+    const visibility = [];
+    for (const { card } of track.values()) {
+      const rect = card.getBoundingClientRect();
+      // Include both the resting card and its potentially still-moving surface.
+      const surface = card.querySelector('.home-photo-reel__surface').getBoundingClientRect();
+      const left = Math.min(rect.left, surface.left);
+      const right = Math.max(rect.right, surface.right);
+      const margin = 12; // Includes the projected 3D rim.
+      visibility.push({ card, hidden: card !== hoveredCard &&
+        (right + margin < bounds.left || left - margin > bounds.right) });
+    }
+    for (const { card, hidden } of visibility) {
+      if (hidden) card.style.visibility = 'hidden';
+      else card.style.removeProperty('visibility');
+    }
+  }
+
   function cardAt(cursor) {
     let hit;
     let nearestOffset = Infinity;
     if (cursor) {
-      for (const [card, corners] of cardCorners) {
+      for (const { card, corners } of track.values()) {
         const offset = Number(card.style.getPropertyValue('--offset'));
-        if (offset >= nearestOffset || Math.abs(offset) >= half - .05 || !card.offsetHeight) continue;
+        if (offset >= nearestOffset || card.style.visibility === 'hidden' || !card.offsetHeight) continue;
 
         const points = corners.map((corner) => corner.getBoundingClientRect());
         const sides = points.map((point, index) => {
@@ -359,6 +468,7 @@ if (photoReel && !reducePhotoMotion.matches) {
 
   function updateHover() {
     const hit = !selectedCard && !drag && canHoverReel.matches ? cardAt(pointer) : undefined;
+    inputSurface.style.cursor = hit ? 'pointer' : '';
     if (hoverBlockedCard && pointer && hit !== hoverBlockedCard) hoverBlockedCard = undefined;
     if (hit && hit === hoverBlockedCard) return;
     if (hoveredCard === hit) return;
@@ -368,25 +478,157 @@ if (photoReel && !reducePhotoMotion.matches) {
   }
 
   function render() {
-    cards.forEach((card, index) => {
-      const offset = ((index - position + half) % cards.length + cards.length) % cards.length - half;
+    // Keep both ends of the rendered row beyond the clipping edges.
+    const first = Math.max(0, Math.floor(position) - edgeBuffer);
+    const last = Math.ceil(position) + edgeBuffer;
+    for (const [slot, { card }] of track) {
+      if (slot >= first && slot <= last) continue;
+      card.classList.remove('is-hovered');
+      card.remove();
+      track.delete(slot);
+    }
+
+    for (let slot = first; slot <= last; slot++) {
+      const photoIndex = slot % cycleLength;
+      if (photoIndex >= cards.length) continue;
+      let entry = track.get(slot);
+      if (!entry) {
+        const original = cards[photoIndex];
+        const card = original.isConnected ? original.cloneNode(true) : original;
+        card.classList.remove('is-hovered');
+        if (card !== original && !card.style.getPropertyValue('--card-right-edge')) {
+          const photo = card.querySelector('img:not(.home-photo-reel__soft-edge)');
+          photo.addEventListener('load', () => sizeCard(photo), { once: true });
+          sizeCard(photo);
+        }
+        entry = { card, corners: [...card.querySelectorAll('.home-photo-reel__corner')] };
+        track.set(slot, entry);
+        scene.append(card);
+      }
+    }
+
+    const gapCompression = [0];
+    if (compression) {
+      // Sum the compression of each intervening gap. Each gap shrinks once,
+      // then returns to its normal spacing without crossing its resting value.
+      for (let index = 0; index < edgeBuffer; index++) {
+        const age = compression.elapsed - index * .024;
+        const phase = Math.max(0, Math.min(1, age < catchUpTime
+          ? age / catchUpTime
+          : 1 - (age - catchUpTime) / releaseTime));
+        const pulse = phase * phase * (3 - 2 * phase);
+        gapCompression.push(gapCompression[index] + compression.amount * .65 ** index * pulse);
+      }
+    }
+    const delayedTravel = [position];
+    if (travelHistory.length) {
+      let sample = travelHistory.length - 1;
+      for (let index = 1; index <= edgeBuffer; index++) {
+        const time = travelTime - index * startDelay;
+        while (sample > 0 && travelHistory[sample].time > time) sample--;
+        const before = travelHistory[sample];
+        const after = travelHistory[sample + 1];
+        const mix = after ? Math.max(0, (time - before.time) / (after.time - before.time)) : 0;
+        const delayed = after ? before.position + (after.position - before.position) * mix : before.position;
+        const previous = delayedTravel[index - 1];
+        delayedTravel.push(Math.min(previous + maxStartGap, Math.max(previous - maxStartGap, delayed)));
+      }
+    }
+    for (const [slot, { card }] of track) {
+      const distance = compression ? (slot - compression.leadSlot) * compression.direction : 0;
+      const shift = gapCompression[Math.min(gapCompression.length - 1, Math.max(0, distance))];
+      const delayIndex = Math.max(0, (slot - travelLead) * travelDirection);
+      const travel = delayedTravel[Math.min(delayedTravel.length - 1, delayIndex)];
+      const offset = slot - travel - shift * (compression?.direction ?? 0);
       card.style.setProperty('--offset', offset);
-      card.style.setProperty('--visibility', Math.min(1, (half - Math.abs(offset)) * 2));
-    });
+      // Compensate for depth so the centers stay evenly spaced on screen.
+      card.style.setProperty('--reel-horizontal-offset', offset * (1 + offset * depthToPerspective));
+    }
   }
 
-  function animate() {
+  function updateProjection() {
+    const style = getComputedStyle(scene);
+    const cardDepth = Number(style.getPropertyValue('--reel-card-depth'));
+    const scale = Number(style.getPropertyValue('--reel-scale'));
+    depthToPerspective = cardDepth * scale / parseFloat(style.perspective);
+    if (!selectedCard) {
+      render();
+      if (!frame) updateIdleVisibility();
+    }
+  }
+
+  function animate(now) {
+    const seconds = lastFrameTime === undefined ? 1 / 60 : Math.min(.02, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
     const remaining = target - position;
     position = Math.abs(remaining) < .001 ? target : position + remaining * .13;
+    if (travelHistory.length) {
+      travelTime += seconds;
+      travelHistory.push({ time: travelTime, position });
+      while (travelHistory[1].time <= travelTime - edgeBuffer * startDelay) travelHistory.shift();
+      if (position === target && travelHistory[0].position === target) travelHistory.length = 0;
+    }
+    if (compression) {
+      compression.elapsed += seconds;
+      if (compression.elapsed >= catchUpTime + releaseTime + (edgeBuffer - 1) * .024) compression = undefined;
+    }
+    quietTime += seconds;
+    if (!compression && pendingCompression && quietTime >= .055) {
+      compression = { direction, leadSlot, amount: pendingCompression, elapsed: 0 };
+      pendingCompression = 0;
+    }
     render();
     updateHover();
-    frame = position === target ? 0 : requestAnimationFrame(animate);
+    frame = position === target && !travelHistory.length && !compression && !pendingCompression
+      ? 0 : requestAnimationFrame(animate);
+    if (!frame) {
+      lastFrameTime = undefined;
+      updateIdleVisibility();
+    }
   }
 
   function move(amount) {
     if (selectedCard) return;
-    target += amount;
-    if (!frame) frame = requestAnimationFrame(animate);
+    const next = Math.max(0, target + amount);
+    if (next === target) return;
+    if (reducePhotoMotion.matches) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastFrameTime = undefined;
+      position = target = next;
+      pendingCompression = 0;
+      compression = undefined;
+      travelHistory.length = 0;
+      showTrack();
+      render();
+      updateHover();
+      updateIdleVisibility();
+      return;
+    }
+    const nextDirection = Math.sign(next - target);
+    if (!pendingCompression || nextDirection !== direction) {
+      pendingCompression = 0;
+      direction = nextDirection;
+      const bounds = photoReel.getBoundingClientRect();
+      const visible = [...track].filter(([, { card }]) => {
+        const rect = card.getBoundingClientRect();
+        return rect.right > bounds.left && rect.left < bounds.right;
+      }).map(([slot]) => slot);
+      leadSlot = visible.length ? (direction > 0 ? Math.min(...visible) : Math.max(...visible)) : Math.round(position);
+    }
+    if (!travelHistory.length) {
+      travelLead = leadSlot;
+      travelDirection = direction;
+      travelTime = 0;
+      travelHistory.push({ time: travelTime, position });
+    }
+    quietTime = 0;
+    pendingCompression = Math.min(.08, pendingCompression + Math.abs(next - target) * .1);
+    target = next;
+    if (!frame) {
+      showTrack();
+      frame = requestAnimationFrame(animate);
+    }
   }
 
   const edgeSample = document.createElement('canvas');
@@ -433,17 +675,18 @@ if (photoReel && !reducePhotoMotion.matches) {
     );
   }
 
-  cards.forEach((card) => {
-    const photo = card.querySelector('img');
-    function sizeCard() {
-      const width = photo.naturalWidth || Number(photo.getAttribute('width'));
-      const height = photo.naturalHeight || Number(photo.getAttribute('height'));
-      if (width && height) card.style.setProperty('--reel-photo-width', Math.min(1, width / height));
-      updateRightEdge(photo);
-    }
+  function sizeCard(photo) {
+    const width = photo.naturalWidth || Number(photo.getAttribute('width'));
+    const height = photo.naturalHeight || Number(photo.getAttribute('height'));
+    const card = photo.closest('.home-photo-reel__card');
+    if (width && height) card.style.setProperty('--reel-photo-width', Math.min(1, width / height));
+    updateRightEdge(photo);
+  }
 
-    sizeCard();
-    photo.addEventListener('load', sizeCard);
+  cards.forEach((card, index) => {
+    const photo = card.querySelector('img');
+    sizeCard(photo);
+    photo.addEventListener('load', () => sizeCard(photo));
     card.style.setProperty('--card-photo', `url(${JSON.stringify(photo.src)})`);
     const surface = document.createElement('div');
     surface.className = 'home-photo-reel__surface';
@@ -467,22 +710,29 @@ if (photoReel && !reducePhotoMotion.matches) {
       card.append(corner);
       return corner;
     });
-    cardCorners.set(card, corners);
+    track.set(index, { card, corners });
   });
-  render();
   const inputSurface = document.createElement('div');
   inputSurface.className = 'home-photo-reel__input';
   inputSurface.setAttribute('aria-hidden', 'true');
   photoReel.append(inputSurface);
   photoReel.classList.add('is-interactive');
+  updateProjection();
+  const sceneResize = new ResizeObserver(updateProjection);
+  sceneResize.observe(scene);
 
-  inputSurface.addEventListener('wheel', (event) => {
+  for (const image of photoReel.querySelectorAll('.home-photo-reel__face img')) {
+    image.fetchPriority = 'low';
+    image.loading = 'eager';
+    image.decode().catch(() => {});
+  }
+
+  photoReel.addEventListener('wheel', (event) => {
     if (event.ctrlKey) return;
+    if (event.cancelable) event.preventDefault();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? inputSurface.clientHeight : 1;
     const delta = event.deltaX + event.deltaY;
-    if (!delta) return;
-    if (event.cancelable) event.preventDefault();
-    move(-delta * unit / 125);
+    if (delta) move(delta * unit / 125);
   }, { passive: false });
 
   inputSurface.addEventListener('pointerdown', (event) => {
@@ -504,9 +754,12 @@ if (photoReel && !reducePhotoMotion.matches) {
   function openCard(card) {
     const photo = card?.querySelector('img:not(.home-photo-reel__soft-edge)');
     if (!photo?.naturalWidth || !photo.naturalHeight || selectedCard) return;
+    showTrack();
     cancelAnimationFrame(frame);
     frame = 0;
+    lastFrameTime = undefined;
     target = position;
+    pendingCompression = 0;
     selectedCard = card;
     pointer = undefined;
     card.classList.add('is-selected');
@@ -518,6 +771,8 @@ if (photoReel && !reducePhotoMotion.matches) {
     hoverBlockedCard = selectedCard;
     selectedCard.classList.remove('is-selected');
     selectedCard = undefined;
+    render();
+    frame = requestAnimationFrame(animate);
     updateHover();
   });
 
@@ -538,13 +793,18 @@ if (photoReel && !reducePhotoMotion.matches) {
   photoReel.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      const currentIndex = (Math.round(position) % cards.length + cards.length) % cards.length;
-      openCard(hoveredCard || cards[currentIndex]);
+      openCard(hoveredCard || track.get(Math.round(position))?.card);
       return;
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    move(event.key === 'ArrowRight' ? 1 : -1);
+    const direction = event.key === 'ArrowRight' ? 1 : -1;
+    const nextSlot = Math.max(0, Math.round(target) + direction);
+    const nextPhoto = nextSlot % cycleLength;
+    const skip = nextPhoto >= cards.length
+      ? direction > 0 ? cycleLength - nextPhoto : nextPhoto - cards.length + 1
+      : 0;
+    move(nextSlot + direction * skip - target);
   });
 }
 
@@ -680,9 +940,28 @@ if (homePlayer) {
   const error = homePlayer.querySelector('.home-player__error');
   const bars = [...homePlayer.querySelectorAll('.home-player__equalizer i')];
   const bands = [[40, 95], [95, 200], [200, 500], [500, 1800], [1800, 5500]];
-  const levels = bars.map(() => .35);
+  const levels = bands.map(() => .35);
+  const displayLevels = bars.map(() => 0);
+  const useLiveEqualizer = new URLSearchParams(window.location.search).get('equalizer') === 'live';
+  const recordedEnvelopeSettings = { noiseGate: 0, attack: 0, release: 0 };
+  const liveEnvelopeSettings = { noiseGate: 0, attack: 15, release: 65 };
+  const fallbackEnvelopeSettings = { noiseGate: 0, attack: 15, release: 45 };
+  // Calibrated against the six measured bars in the supplied iPhone recording.
+  const liveCalibration = [
+    { weights: [.46, 0, .46, .27, 0], threshold: .091, gain: 1.60 },
+    { weights: [.28, .27, .06, .61, 0], threshold: .036, gain: 1.45 },
+    { weights: [.69, .01, .83, 1.14, 0], threshold: .015, gain: 1.19 },
+    { weights: [.56, 0, .46, 1.50, 0], threshold: .022, gain: 1.15 },
+    { weights: [.07, .35, .22, .43, .28], threshold: .014, gain: 1.27 },
+    { weights: [0, .33, 0, .22, .34], threshold: .075, gain: 2.34 }
+  ];
   const listeners = new AbortController();
   const listen = { signal: listeners.signal };
+  function updateEqualizerPixelSize() {
+    homePlayer.style.setProperty('--equalizer-device-pixel', `${1 / (window.devicePixelRatio || 1)}px`);
+  }
+  updateEqualizerPixelSize();
+  window.addEventListener('resize', updateEqualizerPixelSize, listen);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let context;
   let source;
@@ -692,15 +971,28 @@ if (homePlayer) {
   let equalizerProfile;
   let frame = null;
   let previousFrameTime;
+  const equalizerDebug = window.createEqualizerDebug?.(homePlayer, () => {
+    if (equalizerDebug.frozen) stopEqualizer();
+    else startEqualizer();
+  }, useLiveEqualizer ? liveEnvelopeSettings : recordedEnvelopeSettings,
+  advanceEqualizerEnvelope, sampleEqualizerInputs);
+
+  function advanceEqualizerEnvelope(current, input, elapsed, settings) {
+    const target = Math.max(0, Math.min(1, (input - settings.noiseGate) / (1 - settings.noiseGate)));
+    const duration = (target > current ? settings.attack : settings.release) + (settings.smoothing || 0);
+    const step = duration > 0 ? elapsed / duration : 1;
+    return current + Math.max(-step, Math.min(step, target - current));
+  }
 
   function stopEqualizer(reset = false) {
     if (frame !== null) window.cancelAnimationFrame(frame);
     frame = null;
     previousFrameTime = undefined;
-    if (reset) bars.forEach((bar, index) => {
-      levels[index] = .35;
-      bar.style.removeProperty('--bar-level');
-    });
+    if (reset && !equalizerDebug) {
+      levels.fill(.35);
+      displayLevels.fill(0);
+      bars.forEach(bar => bar.style.removeProperty('--bar-level'));
+    }
   }
 
   function getEqualizerProfile() {
@@ -709,7 +1001,60 @@ if (homePlayer) {
     return equalizerProfile;
   }
 
-  function updateLiveBands(elapsed) {
+  function sampleEqualizerInputs(profile, time, liveLevels) {
+    if (useLiveEqualizer && liveLevels) {
+      const energy = liveLevels.map(value => Math.max(0, (value - .35) / .65));
+      return liveCalibration.map(({ weights, threshold, gain }) => {
+        const amplitude = weights.reduce((sum, weight, index) => sum + weight * energy[index], 0);
+        return Math.max(0, Math.min(1, (amplitude - threshold) * gain));
+      });
+    }
+
+    const reference = profile?.referenceTrack;
+    if (reference) {
+      // Recording time is offset from audio time by the measured audio alignment.
+      const lastFrame = reference.samples.length / reference.channels - 1;
+      const position = Math.max(0, Math.min((time + reference.timeOffset) * reference.rate, lastFrame));
+      const first = Math.floor(position);
+      const next = Math.min(first + 1, lastFrame);
+      const fraction = position - first;
+      const range = reference.maxHeight - reference.minHeight;
+      return Array.from({ length: reference.channels }, (_, index) => {
+        const a = reference.samples[first * reference.channels + index];
+        const b = reference.samples[next * reference.channels + index];
+        return Math.max(0, Math.min(1, (a + (b - a) * fraction - reference.minHeight) / range));
+      });
+    }
+
+    let values = liveLevels;
+    if (profile) {
+      const lastFrame = profile.samples.length / bands.length - 1;
+      const position = Math.max(0, Math.min(time * profile.rate, lastFrame));
+      const first = Math.floor(position);
+      const next = Math.min(first + 1, lastFrame);
+      const mix = position - first;
+      values = bands.map((_, index) => {
+        const a = profile.samples[first * bands.length + index];
+        const b = profile.samples[next * bands.length + index];
+        const baked = (a + (b - a) * mix) / 255;
+        return liveLevels ? .9 * baked + .1 * liveLevels[index] : baked;
+      });
+    }
+    if (!values) return null;
+
+    // Audio-only fallback if the reference data is unavailable.
+    const [low, lowerMid, mid, upperMid, high] = values.map(value => Math.max(0, (value - .5) / .5));
+    const motion = [
+      .27 * low + .56 * lowerMid + .11 * upperMid,
+      .20 * low + .09 * lowerMid + .39 * mid + .95 * upperMid + .07 * high,
+      .26 * lowerMid + .10 * mid + .91 * upperMid + .20 * high,
+      .18 * lowerMid + .12 * upperMid + .45 * high
+    ];
+
+    return motion.map(value => Math.min(1, Math.max(0, value)));
+  }
+
+  function updateLiveBands() {
     analyser.getFloatFrequencyData(spectrum);
     bins.forEach(([start, end], index) => {
       let sum = 0;
@@ -724,43 +1069,51 @@ if (homePlayer) {
       const amplitude = peakWeight * peak + (1 - peakWeight) * mean;
       // Leave room for strong peaks while keeping quieter bands distinct.
       const energy = amplitude / (amplitude + .055);
-      const target = .35 + .65 * energy;
-      const response = target > levels[index] ? 18 : 140;
-      levels[index] += (target - levels[index]) * (1 - Math.exp(-elapsed / response));
+      levels[index] = .35 + .65 * energy;
     });
   }
 
   function renderEqualizer(now) {
     frame = null;
+    if (equalizerDebug) {
+      if (equalizerDebug.frozen) return;
+      const elapsed = previousFrameTime === undefined ? 16 : Math.min(now - previousFrameTime, 50);
+      previousFrameTime = now;
+      const profile = getEqualizerProfile();
+      const live = (useLiveEqualizer || !profile?.referenceTrack) && analyser && context.state === 'running' && !audio.paused;
+      if (live) updateLiveBands();
+      equalizerDebug.render(profile, live ? levels : null, elapsed, audio.paused ? null : audio.currentTime);
+      frame = window.requestAnimationFrame(renderEqualizer);
+      return;
+    }
     if (audio.paused || audio.ended || audio.seeking || reducedMotion.matches) return;
     const profile = getEqualizerProfile();
-    const live = analyser && context.state === 'running';
+    const live = (useLiveEqualizer || !profile?.referenceTrack) && analyser && context.state === 'running';
     if (!profile && !live) return;
 
     const elapsed = previousFrameTime === undefined ? 16 : Math.min(now - previousFrameTime, 50);
     previousFrameTime = now;
-    if (live) updateLiveBands(elapsed);
+    if (live) updateLiveBands();
 
-    if (profile) {
-      const lastFrame = profile.samples.length / bars.length - 1;
-      const position = Math.min(audio.currentTime * profile.rate, lastFrame);
-      const first = Math.floor(position);
-      const next = Math.min(first + 1, lastFrame);
-      const mix = position - first;
-      bars.forEach((bar, index) => {
-        const a = profile.samples[first * bars.length + index];
-        const b = profile.samples[next * bars.length + index];
-        const baked = (a + (b - a) * mix) / 255;
-        const level = live ? .9 * baked + .1 * levels[index] : baked;
-        bar.style.setProperty('--bar-level', level.toFixed(3));
-      });
-    } else {
-      bars.forEach((bar, index) => bar.style.setProperty('--bar-level', levels[index].toFixed(3)));
-    }
+    const values = sampleEqualizerInputs(profile, audio.currentTime, live ? levels : null);
+    bars.forEach((bar, index) => {
+      const band = index * (values.length - 1) / Math.max(1, bars.length - 1);
+      const left = Math.floor(band);
+      const right = Math.min(left + 1, values.length - 1);
+      const level = values[left] + (values[right] - values[left]) * (band - left);
+      const settings = live && useLiveEqualizer ? liveEnvelopeSettings :
+        profile?.referenceTrack ? recordedEnvelopeSettings : fallbackEnvelopeSettings;
+      displayLevels[index] = advanceEqualizerEnvelope(displayLevels[index], level, elapsed, settings);
+      bar.style.setProperty('--bar-level', displayLevels[index].toFixed(3));
+    });
     frame = window.requestAnimationFrame(renderEqualizer);
   }
 
   function startEqualizer() {
+    if (equalizerDebug) {
+      if (frame === null && !equalizerDebug.frozen) frame = window.requestAnimationFrame(renderEqualizer);
+      return;
+    }
     if (frame !== null || audio.paused || audio.ended || audio.seeking || reducedMotion.matches) return;
     if (!getEqualizerProfile() && (!analyser || context.state !== 'running')) return;
     frame = window.requestAnimationFrame(renderEqualizer);
@@ -814,7 +1167,7 @@ if (homePlayer) {
     seek.disabled = !hasDuration;
     seek.max = hasDuration ? audio.duration : 1;
     seek.value = audio.currentTime;
-    seek.style.setProperty('--player-progress', `${hasDuration ? audio.currentTime / audio.duration * 100 : 0}%`);
+    seek.parentElement.style.setProperty('--player-progress', `${hasDuration ? audio.currentTime / audio.duration * 100 : 0}%`);
     seek.setAttribute('aria-valuetext', `${current} / ${total}`);
   }
 
@@ -822,12 +1175,12 @@ if (homePlayer) {
     const playing = !audio.paused && !audio.ended;
     homePlayer.classList.toggle('is-playing', playing);
     toggle.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести');
-    if (playing) startEqualizer();
+    if (playing || equalizerDebug) startEqualizer();
     else stopEqualizer(audio.ended);
   }
 
   function showPlaybackError() {
-    stopEqualizer(true);
+    if (!equalizerDebug) stopEqualizer(true);
     error.textContent = 'Не удалось воспроизвести трек.';
     error.hidden = false;
     homePlayer.classList.remove('is-playing');
@@ -856,11 +1209,15 @@ if (homePlayer) {
   ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked'].forEach(event => audio.addEventListener(event, updatePlayerProgress, listen));
   ['play', 'pause', 'ended'].forEach(event => audio.addEventListener(event, updatePlaybackState, listen));
   ['playing', 'seeked'].forEach(event => audio.addEventListener(event, startEqualizer, listen));
-  audio.addEventListener('seeking', () => stopEqualizer(true), listen);
-  audio.addEventListener('waiting', () => stopEqualizer(), listen);
+  audio.addEventListener('seeking', () => {
+    if (!equalizerDebug) stopEqualizer(true);
+  }, listen);
+  audio.addEventListener('waiting', () => {
+    if (!equalizerDebug) stopEqualizer();
+  }, listen);
   audio.addEventListener('error', showPlaybackError, listen);
   reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) stopEqualizer(true);
+    if (reducedMotion.matches && !equalizerDebug) stopEqualizer(true);
     else startEqualizer();
   }, listen);
   window.addEventListener('pagehide', (event) => {
@@ -872,15 +1229,30 @@ if (homePlayer) {
     if (context && context.state !== 'closed') context.close().catch(() => {});
   }, listen);
   window.addEventListener('pageshow', startEqualizer, listen);
-  fetch(new URL('mietze_conte_2000-equalizer.json', audio.src), listen)
+  fetch(new URL('mietze_conte_2000-equalizer.json?v=20261222-1', audio.src), listen)
     .then(response => response.ok ? response.json() : null)
     .then(data => {
       if (!data || !Number.isFinite(data.rate) || data.rate <= 0 ||
           !Number.isFinite(data.duration) || data.duration <= 0 || typeof data.frames !== 'string') return;
       const samples = Uint8Array.from(atob(data.frames), char => char.charCodeAt(0));
-      if (samples.length < bars.length || samples.length % bars.length !== 0 ||
-          Math.abs(samples.length / bars.length / data.rate - data.duration) > .5) return;
-      equalizerProfile = { rate: data.rate, duration: data.duration, samples };
+      if (samples.length < bands.length || samples.length % bands.length !== 0 ||
+          Math.abs(samples.length / bands.length / data.rate - data.duration) > .5) return;
+      const reference = data.referenceTrack;
+      let referenceTrack = null;
+      if (reference?.channels === 6 && Number.isFinite(reference.rate) && reference.rate > 0 &&
+          Number.isFinite(reference.timeOffset) && Number.isFinite(reference.minHeight) &&
+          Number.isFinite(reference.maxHeight) && reference.maxHeight > reference.minHeight &&
+          typeof reference.frames === 'string') {
+        const heights = Uint8Array.from(atob(reference.frames), char => char.charCodeAt(0));
+        if (heights.length >= 12 && heights.length % reference.channels === 0 &&
+            heights.every(value => value >= reference.minHeight && value <= reference.maxHeight)) {
+          referenceTrack = {
+            rate: reference.rate, channels: reference.channels, timeOffset: reference.timeOffset,
+            minHeight: reference.minHeight, maxHeight: reference.maxHeight, samples: heights
+          };
+        }
+      }
+      equalizerProfile = { rate: data.rate, duration: data.duration, samples, referenceTrack };
       startEqualizer();
     }).catch(() => {});
   toggle.disabled = false;

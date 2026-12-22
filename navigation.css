@@ -463,3 +463,24 @@ img.desktop-navigation__thumbnail { object-position: 50% 12%; }
   .site-menu { transition: none; }
   .desktop-navigation__pulse { animation: none; }
 }
+.page-transition-pending::after,
+.page-transition-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+}
+
+.page-transition-pending::after {
+  content: "";
+  background: #000;
+}
+
+.page-transition-curtain {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+}
+
+.page-transition-curtain > span {
+  background: #000;
+  transform-origin: left center;
+}

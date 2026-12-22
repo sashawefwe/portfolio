@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Саша Пронченко — продуктовый дизайнер</title>
+  <link rel="icon" type="image/jpeg" href="assets/home/images/favicon.jpg">
   <meta name="description" content="В поиске своей команды! Тут кейсы и немного обо мне">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
@@ -19,8 +20,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;family=Onest:wght@400;450;500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="home.css?v=20261211-2">
-  <link rel="stylesheet" href="navigation.css?v=20261127-3">
+  <link rel="stylesheet" href="home.css?v=20261222-6">
+  <link rel="stylesheet" href="navigation.css?v=20261214-1">
+  <script src="page-transition.js?v=20261214-1"></script>
 </head>
 <body class="home-page">
   <nav class="site-navigation" aria-label="Основная навигация">
@@ -47,16 +49,12 @@
   <main id="luxy">
     <div class="home-hero">
       <div class="home-intro-guides">
-        <p class="home-intro__text">Я Саша, и я проектирую цифровые продукты. Сейчас мне интересно изучать рабочие процессы и улучшать сценарии для пользователей.</p>
+        <p class="home-intro__text">Я Саша, и я проектирую цифровые продукты. Сейчас мне интересно разбираться в рабочих процессах и делать их удобнее для людей.</p>
         <figure class="home-hero__portrait">
           <img src="assets/home/images/portrait.jpg" alt="Саша Пронченко">
         </figure>
       </div>
       <div class="home-work-heading">
-        <picture>
-          <source media="(width < 40em)" srcset="assets/home/images/daisy_mobile.svg" width="484" height="484">
-          <img class="home-intro__daisy" src="assets/home/images/daisy.svg?v=20261123-1" width="1901" height="476" alt="">
-        </picture>
         <h1 class="home-work-heading__title">WORK</h1>
       </div>
       <div class="home-work-grid">
@@ -93,11 +91,12 @@
           </details>
         </article>
         <article class="home-work-grid__tile home-work-grid__tile--extra">
+          <button class="home-work-grid__preview-link" type="button" aria-label="Открыть «Ещё кое-что»" aria-haspopup="dialog" aria-controls="extra-work"></button>
           <h2 class="home-work-grid__badge">Ещё кое-что</h2>
         </article>
       </div>
       <div class="home-work-note">
-        <p>Работая над этими проектами, я поняла, как полезно выходить за рамки первоначальной задачи. Теперь мне интересно проходить по всему сценарию, спрашивая себя: а что человеку здесь на самом деле нужно? И&nbsp;наблюдать, как после этого меняется сам сценарий. Иногда от первоначального флоу почти ничего не остаётся.</p>
+        <p>Работа над этими проектами показала мне, как полезно выходить за рамки первоначальной задачи. Теперь мне интересно проходить весь пользовательский сценарий с вопросом: «А что человеку здесь на самом деле нужно?» Ответ помогает по-новому взглянуть на привычные решения. Порой от первоначального флоу почти ничего не остаётся.</p>
       </div>
       <div class="home-outside-work">
         <div class="home-outside-work__pair">
@@ -106,15 +105,17 @@
               <img class="home-player__record" src="assets/home/images/vinyl%20disk.png" width="1254" height="1254" alt="">
             </div>
             <button class="home-player__toggle" type="button" aria-label="Воспроизвести" disabled>
-              <img class="home-player__play" src="assets/home/images/player-play.svg" width="20" height="20" alt="">
-              <img class="home-player__pause" src="assets/icons/video/pause.svg" width="20" height="20" alt="">
-              <span class="home-player__equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="home-player__play" aria-hidden="true"></span>
+              <span class="home-player__pause" aria-hidden="true"></span>
+              <span class="home-player__equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             </button>
             <h2 class="home-player__title">2000</h2>
             <p class="home-player__artist">Mietze Conte</p>
             <div class="home-player__progress">
               <span class="home-player__elapsed">0:00</span>
-              <input class="home-player__seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Позиция воспроизведения" disabled>
+              <span class="home-player__seek-track">
+                <input class="home-player__seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Позиция воспроизведения" disabled>
+              </span>
               <span class="home-player__duration">–:––</span>
             </div>
             <p class="home-player__error" role="status" hidden></p>
@@ -230,8 +231,33 @@
       </div>
     </div>
   </dialog>
-  <script defer src="https://min30327.github.io/luxy.js/dist/js/luxy.js"></script>
-  <script defer src="home.js?v=20261211-1"></script>
-  <script src="navigation.js?v=20261127-4"></script>
+  <dialog class="home-extra-work" id="extra-work" aria-labelledby="extra-work-title">
+    <form method="dialog">
+      <button class="home-photo-viewer__close" type="submit" aria-label="Закрыть">×</button>
+    </form>
+    <div class="home-extra-work__content">
+      <header class="home-extra-work__header">
+        <h2 id="extra-work-title">Концепты</h2>
+        <p>Небольшие проекты, в которых я экспериментировала с визуальным дизайном и продуктовыми идеями.</p>
+      </header>
+      <article class="home-extra-work__project">
+        <img src="assets/home/images/welly.jpg" width="1463" height="1526" alt="Экраны приложения Welly">
+        <div>
+          <h3>Welly</h3>
+          <p>Концепт приложения для поиска и записи на спортивные и wellness-занятия. Экспериментировала с цветом, композицией и серией 3D-иллюстраций, чтобы создать цельный визуальный стиль.</p>
+        </div>
+      </article>
+      <article class="home-extra-work__project">
+        <img src="assets/home/images/to-do.jpg" width="1463" height="1558" alt="Экраны приложения To-do planer" loading="lazy">
+        <div>
+          <h3>To-do planer</h3>
+          <p>Концепт планировщика, который помогает не перегружать день задачами. По умолчанию установлен лимит в пять дел. Если пользователь хочет добавить ещё одно, приложение предлагает перенести его на другой день. Лимит можно настроить под себя.</p>
+        </div>
+      </article>
+    </div>
+  </dialog>
+  <script defer src="equalizer-debug.js?v=9"></script>
+  <script defer src="home.js?v=20261222-3"></script>
+  <script src="navigation.js?v=20261214-1"></script>
 </body>
 </html>
