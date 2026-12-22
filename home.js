@@ -77,6 +77,7 @@ if (photoReel && photoViewer) {
   let frontCards = [];
   let closing = false;
   let lockedScrollY = 0;
+  let restoreKeyboardFocus = false;
 
   function reelZoom() {
     return photoReel.currentCSSZoom
@@ -122,8 +123,9 @@ if (photoReel && photoViewer) {
 
   photoReel.addEventListener('openphoto', (event) => {
     if (card) return;
-    const photo = event.detail;
+    const { photo, keyboard } = event.detail;
     if (!photo.naturalWidth || !photo.naturalHeight) return;
+    restoreKeyboardFocus = keyboard;
     card = photo.closest('.home-photo-reel__card');
     const { rect, width, height, matrix, settle } = capturePose(card, photo);
     settlePoses = settle;
@@ -374,13 +376,18 @@ if (photoReel && photoViewer) {
     captionTransition?.cancel();
     captionTransition = undefined;
     restoreCard();
-    photoReel.focus({ preventScroll: true });
+    if (restoreKeyboardFocus) {
+      photoReel.focus({ preventScroll: true });
+    } else if (document.activeElement === photoReel) {
+      photoReel.blur();
+    }
+    restoreKeyboardFocus = false;
   });
 
   photoReel.addEventListener('click', (event) => {
     if (photoReel.classList.contains('is-interactive')) return;
     const photo = event.target.closest('.home-photo-reel__card img');
-    if (photo) photoReel.dispatchEvent(new CustomEvent('openphoto', { detail: photo }));
+    if (photo) photoReel.dispatchEvent(new CustomEvent('openphoto', { detail: { photo, keyboard: false } }));
   });
 }
 
@@ -751,7 +758,7 @@ if (photoReel) {
     move((drag.x - event.clientX) / 100);
     drag.x = event.clientX;
   });
-  function openCard(card) {
+  function openCard(card, keyboard = false) {
     const photo = card?.querySelector('img:not(.home-photo-reel__soft-edge)');
     if (!photo?.naturalWidth || !photo.naturalHeight || selectedCard) return;
     showTrack();
@@ -763,7 +770,7 @@ if (photoReel) {
     selectedCard = card;
     pointer = undefined;
     card.classList.add('is-selected');
-    photoReel.dispatchEvent(new CustomEvent('openphoto', { detail: photo }));
+    photoReel.dispatchEvent(new CustomEvent('openphoto', { detail: { photo, keyboard } }));
   }
 
   photoReel.addEventListener('closephoto', () => {
@@ -793,7 +800,7 @@ if (photoReel) {
   photoReel.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      openCard(hoveredCard || track.get(Math.round(position))?.card);
+      openCard(hoveredCard || track.get(Math.round(position))?.card, true);
       return;
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

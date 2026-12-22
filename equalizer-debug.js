@@ -39,9 +39,9 @@ if (new URLSearchParams(window.location.search).get('equalizer-debug') === '1') 
       .equalizer-debug label { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; margin: 8px 0; }
       .equalizer-debug input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #555; }
       .equalizer-debug button { margin: 5px 4px 0 0; padding: 6px 10px; border: 1px solid #bbb; border-radius: 5px; background: #f2f2f2; color: #333; cursor: pointer; font: inherit; }
-      .home-player.is-equalizer-debug .home-player__equalizer { display: flex !important; align-items: center; zoom: calc(1 / var(--outside-work-scale, 1)); gap: round(nearest, var(--debug-gap), var(--equalizer-device-pixel, 1px)); height: var(--debug-height); }
+      .home-player.is-equalizer-debug .home-player__equalizer { display: flex !important; align-items: center; zoom: calc(1 / var(--outside-work-scale, 1)); gap: round(nearest, calc(var(--debug-gap) * var(--player-size-scale, 1)), var(--equalizer-device-pixel, 1px)); height: var(--debug-height); }
       .home-player.is-equalizer-debug :is(.home-player__play, .home-player__pause) { display: none !important; }
-      .home-player.is-equalizer-debug .home-player__equalizer i { flex: none; --equalizer-bar-width: max(var(--equalizer-device-pixel, 1px), round(nearest, var(--debug-width), var(--equalizer-device-pixel, 1px))); width: var(--equalizer-bar-width); border-radius: var(--debug-radius); height: calc(var(--equalizer-bar-width) + (100% - var(--equalizer-bar-width)) * var(--bar-level, 0)); }
+      .home-player.is-equalizer-debug .home-player__equalizer i { flex: none; --equalizer-bar-width: max(var(--equalizer-device-pixel, 1px), round(nearest, calc(var(--debug-width) * var(--player-size-scale, 1)), var(--equalizer-device-pixel, 1px))); width: var(--equalizer-bar-width); border-radius: calc(var(--debug-radius) * var(--player-size-scale, 1)); height: calc(var(--equalizer-bar-width) + (100% - var(--equalizer-bar-width)) * var(--bar-level, 0)); }
     `;
     document.head.append(style);
     document.body.append(panel);

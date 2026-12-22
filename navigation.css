@@ -6,6 +6,15 @@
   font-display: swap;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus:not(:focus-visible),
+html[data-focus-input="pointer"] :focus {
+  outline: none !important;
+}
+
 .site-navigation {
   position: absolute;
   z-index: 20;

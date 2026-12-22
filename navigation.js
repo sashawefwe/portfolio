@@ -1,4 +1,14 @@
 (() => {
+  document.addEventListener('pointerdown', () => {
+    document.documentElement.dataset.focusInput = 'pointer';
+  }, { capture: true, passive: true });
+
+  document.addEventListener('keydown', (event) => {
+    if (!event.metaKey && !event.altKey && !event.ctrlKey) {
+      document.documentElement.dataset.focusInput = 'keyboard';
+    }
+  }, { capture: true });
+
   const desktopNavigation = document.querySelector('.site-navigation');
   if (!desktopNavigation) return;
   const menuSlot = document.querySelector('.site-menu');
