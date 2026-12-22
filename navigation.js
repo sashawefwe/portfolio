@@ -186,23 +186,13 @@
   }
 
   [
-    { label:'Саша Пронченко', href:'index.html', image:'assets/home/images/portrait.jpg' },
-    { label:'Pinterest', href:'pinterest.html', image:'assets/icons/navigation/pinterest-menu.png' },
-    { label:'Орбита', href:'orbita.html', image:'assets/cases/orbita/orbita-icon.png' }
-  ].forEach(({ label, href, image, icon }) => {
+    { label:'Саша Пронченко', href:'index.html' },
+    { label:'Pinterest', href:'pinterest.html' },
+    { label:'Орбита', href:'orbita.html' }
+  ].forEach(({ label, href }) => {
     const isCurrent = Boolean(href && href === currentHref);
     const item = document.createElement(href && !isCurrent ? 'a' : 'span');
     item.className = 'desktop-navigation__link';
-    const thumbnail = document.createElement(image ? 'img' : 'span');
-    thumbnail.className = 'desktop-navigation__thumbnail';
-    if (image) {
-      thumbnail.src = image;
-      thumbnail.alt = '';
-    } else {
-      thumbnail.classList.add(`desktop-navigation__thumbnail--${icon}`);
-      thumbnail.setAttribute('aria-hidden', 'true');
-    }
-    item.append(thumbnail);
     if (isCurrent) {
       item.setAttribute('aria-current', 'page');
     } else if (href) {
