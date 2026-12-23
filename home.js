@@ -72,6 +72,7 @@ if (photoReel && photoViewer) {
   let settlePoses;
   let caption;
   let captionTransition;
+  let galleryTransitions = [];
   let stackTransitions = [];
   let frontLayer;
   let frontCards = [];
@@ -134,17 +135,29 @@ if (photoReel && photoViewer) {
     const ratio = photo.naturalWidth / photo.naturalHeight;
     const photoPath = new URL(photo.src).pathname;
     caption = captions.find((details) => photoPath.endsWith(`/${details.dataset.photo}`));
+    const isMe = caption?.dataset.photo === 'me.jpg';
+    const mobileMe = isMe && window.matchMedia('(width < 64em)').matches;
     const sideSpace = 292;
     const desktopWithCaption = caption && window.matchMedia('(min-width: 64em)').matches;
     const centeredWidth = Math.min(
       viewportWidth * .86, 960, viewportHeight * .8 * ratio,
       desktopWithCaption ? viewportWidth - 2 * sideSpace : Infinity
     );
-    const captionBelow = caption && (viewportWidth - centeredWidth) / 2 < sideSpace;
-    const finalWidth = captionBelow ? Math.min(centeredWidth, viewportHeight * .48 * ratio) : centeredWidth;
+    const captionBelow = !isMe && caption && (viewportWidth - centeredWidth) / 2 < sideSpace;
+    const finalWidth = mobileMe ? viewportWidth - 24 : isMe
+      ? Math.min(viewportHeight * .66 * ratio, (viewportWidth - 32) / 1.77)
+      : captionBelow ? Math.min(centeredWidth, viewportHeight * .48 * ratio) : centeredWidth;
     const finalHeight = finalWidth / ratio;
-    const finalLeft = (viewportWidth - finalWidth) / 2;
-    const finalTop = captionBelow ? 52 : (viewportHeight - finalHeight) / 2;
+    const gallerySize = finalWidth * .64;
+    const galleryGap = finalWidth * .10;
+    const meLayoutScale = isMe ? finalWidth / Math.min(viewportHeight * .51 * ratio, (viewportWidth - 32) / 1.77) : 1;
+    const capsuleSpace = Math.max(44 * meLayoutScale, finalHeight * .145);
+    const finalLeft = mobileMe ? 12 : isMe
+      ? (viewportWidth - finalWidth - gallerySize - galleryGap) / 2 + gallerySize + galleryGap
+      : (viewportWidth - finalWidth) / 2;
+    const finalTop = mobileMe ? 72 : isMe
+      ? (viewportHeight - finalHeight - capsuleSpace) / 2 + capsuleSpace
+      : captionBelow ? 52 : (viewportHeight - finalHeight) / 2;
     const finalTransform = `translate(${finalLeft}px, ${finalTop}px)`;
     if (caption) {
       caption.classList.toggle('is-below-photo', captionBelow);
@@ -152,6 +165,17 @@ if (photoReel && photoViewer) {
       caption.style.setProperty('--gallery-right', `${viewportWidth - finalLeft}px`);
       caption.style.setProperty('--gallery-height', `${finalHeight}px`);
       caption.style.setProperty('--caption-top', `${captionBelow ? finalTop + finalHeight + 16 : finalTop}px`);
+      if (isMe) {
+        caption.style.setProperty('--caption-left', `${finalLeft}px`);
+        caption.style.setProperty('--caption-top', `${finalTop - capsuleSpace}px`);
+        caption.style.setProperty('--me-gallery-size', `${gallerySize}px`);
+        caption.style.setProperty('--me-gallery-gap', `${galleryGap}px`);
+        caption.style.setProperty('--me-layout-scale', `${meLayoutScale}`);
+        caption.style.setProperty('--gallery-height', `${gallerySize * 2 + galleryGap}px`);
+      }
+      if (mobileMe) {
+        caption.style.setProperty('--me-mobile-gallery-top', `${finalTop + finalHeight + 12}px`);
+      }
       caption.scrollTop = 0;
       caption.hidden = false;
     }
@@ -168,7 +192,9 @@ if (photoReel && photoViewer) {
     card.before(anchor);
     stage.append(card);
     lockedScrollY = window.scrollY;
+    photoViewer.classList.toggle('is-mobile-me', mobileMe);
     photoViewer.showModal();
+    photoViewer.scrollTop = 0;
     window.addEventListener('wheel', preventPageScroll, { passive: false });
     window.addEventListener('touchmove', preventPageScroll, { passive: false });
     closeButton.focus({ preventScroll: true });
@@ -195,17 +221,43 @@ if (photoReel && photoViewer) {
       const flat = `translate(${flatLeft}px, ${flatTop}px) scale(${flatScale})`;
       const startSize = { width: `${width}px`, height: `${height}px` };
       transition = card.animate([
-        { ...startSize, transform: matrix.toString(), '--photo-glass': '1', offset: 0,
+        { ...startSize, transform: matrix.toString(), '--photo-glass': '1', '--photo-corner-radius': '0px', '--photo-border-progress': '0', offset: 0,
           easing: clipped ? 'cubic-bezier(.42, 0, .7, .8)' : 'ease-in-out' },
         { ...startSize, transform: flat, '--photo-glass': '.55', offset: turnOffset,
           easing: clipped ? 'cubic-bezier(.3, .2, .58, 1)' : 'ease-in-out' },
-        { width: `${finalWidth}px`, height: `${finalHeight}px`, transform: finalTransform, '--photo-glass': '0', offset: 1 }
+        { '--photo-corner-radius': '0px', '--photo-border-progress': '0', offset: .78, easing: 'ease-in-out' },
+        { width: `${finalWidth}px`, height: `${finalHeight}px`, transform: finalTransform, '--photo-glass': '0', '--photo-corner-radius': '16px', '--photo-border-progress': '1', offset: 1 }
       ], { duration, fill: 'both' });
       if (caption) {
+        const scaleGallery = caption.dataset.photo === 'me.jpg';
+        const captionTiming = {
+          delay: duration * .78,
+          duration: duration * .22,
+          easing: 'ease-out',
+          fill: 'both'
+        };
         captionTransition = caption.animate([
-          { opacity: 0, visibility: 'hidden' },
+          { opacity: scaleGallery ? 1 : 0, visibility: 'hidden' },
           { opacity: 1, visibility: 'visible' }
-        ], { delay: duration * .78, duration: duration * .22, easing: 'ease-out', fill: 'both' });
+        ], captionTiming);
+
+        if (scaleGallery) {
+          galleryTransitions = [...caption.querySelectorAll('.home-photo-viewer__gallery img')].map(image =>
+            image.animate([
+              { transform: 'scale(0)' },
+              { transform: 'scale(1)' }
+            ], {
+              delay: duration * .78,
+              duration: 360,
+              easing: 'cubic-bezier(.16, 1, .3, 1)',
+              fill: 'both'
+            })
+          );
+          const text = caption.querySelector('.home-photo-viewer__caption');
+          if (text) {
+            galleryTransitions.push(text.animate([{ opacity: 0 }, { opacity: 1 }], captionTiming));
+          }
+        }
       }
       if (interactive) {
         clipTransition = stage.animate([
@@ -227,20 +279,47 @@ if (photoReel && photoViewer) {
     } else {
       Object.assign(card.style, { width: `${finalWidth}px`, height: `${finalHeight}px`, transform: finalTransform });
       card.style.setProperty('--photo-glass', '0');
+      card.style.setProperty('--photo-corner-radius', '16px');
+      card.style.setProperty('--photo-border-progress', '1');
     }
     requestAnimationFrame(() => {
       if (photoViewer.open && !closing) photoViewer.classList.add('is-visible');
     });
   });
 
-  function closePhoto() {
+  async function closePhoto() {
     if (!photoViewer.open || closing) return;
     closing = true;
+    if (photoViewer.classList.contains('is-mobile-me') && photoViewer.scrollTop > 0) {
+      const scrollStart = photoViewer.scrollTop;
+      if (reducePhotoMotion.matches) photoViewer.scrollTop = 0;
+      else await new Promise(resolve => {
+        const start = performance.now();
+        function scrollBack(now) {
+          const progress = Math.min((now - start) / 300, 1);
+          photoViewer.scrollTop = scrollStart * (1 - progress) ** 3;
+          if (progress < 1) requestAnimationFrame(scrollBack);
+          else resolve();
+        }
+        requestAnimationFrame(scrollBack);
+      });
+    }
     photoViewer.classList.remove('is-visible');
     if (caption && !caption.hidden && captionTransition) {
       const { opacity, visibility } = getComputedStyle(caption);
       captionTransition.cancel();
       if (visibility === 'hidden') caption.hidden = true;
+      else if (caption.dataset.photo === 'me.jpg') {
+        for (const animation of galleryTransitions) {
+          const { delay, duration } = animation.effect.getTiming();
+          animation.currentTime = Math.min(Number(animation.currentTime) || 0, delay + duration);
+          if (animation.currentTime > delay) animation.reverse();
+          else {
+            animation.pause();
+            animation.currentTime = delay;
+          }
+        }
+      }
       else captionTransition = caption.animate([{ opacity }, { opacity: 0 }], {
         duration: 180, easing: 'ease-out', fill: 'forwards'
       });
@@ -313,6 +392,11 @@ if (photoReel && photoViewer) {
 
   function preventPageScroll(event) {
     if (!photoViewer.open) return;
+    if (photoViewer.classList.contains('is-mobile-me')) {
+      if (!closing && (!transition || transition.playState === 'finished') && photoViewer.contains(event.target)) return;
+      event.preventDefault();
+      return;
+    }
     const scrollArea = event.target instanceof Element
       ? event.target.closest('.home-photo-viewer__caption, .home-photo-viewer__details.is-below-photo')
       : null;
@@ -341,7 +425,7 @@ if (photoReel && photoViewer) {
     transition = undefined;
     clipTransition = undefined;
     card.classList.remove('is-hovered');
-    for (const property of ['width', 'height', 'transform', '--photo-glass']) card.style.removeProperty(property);
+    for (const property of ['width', 'height', 'transform', '--photo-glass', '--photo-corner-radius', '--photo-border-progress']) card.style.removeProperty(property);
     frontCards.forEach(({ neighbor, marker }) => marker.replaceWith(neighbor));
     frontCards = [];
     frontLayer?.remove();
@@ -372,9 +456,12 @@ if (photoReel && photoViewer) {
     window.removeEventListener('wheel', preventPageScroll);
     window.removeEventListener('touchmove', preventPageScroll);
     if (caption) caption.hidden = true;
+    photoViewer.classList.remove('is-mobile-me');
     caption = undefined;
     captionTransition?.cancel();
     captionTransition = undefined;
+    galleryTransitions.forEach(animation => animation.cancel());
+    galleryTransitions = [];
     restoreCard();
     if (restoreKeyboardFocus) {
       photoReel.focus({ preventScroll: true });

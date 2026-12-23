@@ -3,8 +3,8 @@ if (new URLSearchParams(window.location.search).get('equalizer-debug') === '1') 
   window.createEqualizerDebug = (player, onChange, envelopeSettings, advanceEnvelope, sampleInputs) => {
     const equalizer = player.querySelector('.home-player__equalizer');
     const settings = {
-      count: 6, width: 2.125, gap: 2.5, radius: 4,
-      minHeight: 2.125, maxHeight: 18, speed: 1, smoothing: 0, sync: 0,
+      count: 6, width: 2.125, gap: 1.5, radius: 4,
+      minHeight: 2.125, maxHeight: 30, speed: 1, smoothing: 0, sync: 0,
       ...envelopeSettings
     };
     const fields = [
@@ -39,9 +39,9 @@ if (new URLSearchParams(window.location.search).get('equalizer-debug') === '1') 
       .equalizer-debug label { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; margin: 8px 0; }
       .equalizer-debug input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #555; }
       .equalizer-debug button { margin: 5px 4px 0 0; padding: 6px 10px; border: 1px solid #bbb; border-radius: 5px; background: #f2f2f2; color: #333; cursor: pointer; font: inherit; }
-      .home-player.is-equalizer-debug .home-player__equalizer { display: flex !important; align-items: center; zoom: calc(1 / var(--outside-work-scale, 1)); gap: round(nearest, calc(var(--debug-gap) * var(--player-size-scale, 1)), var(--equalizer-device-pixel, 1px)); height: var(--debug-height); }
+      .home-player.is-equalizer-debug .home-player__equalizer { display: flex !important; align-items: center; zoom: calc(1 / var(--outside-work-scale, 1)); gap: round(nearest, calc(var(--debug-gap) * var(--equalizer-geometry-scale)), var(--equalizer-device-pixel, 1px)); height: calc(var(--debug-height) * var(--equalizer-scale)); }
       .home-player.is-equalizer-debug :is(.home-player__play, .home-player__pause) { display: none !important; }
-      .home-player.is-equalizer-debug .home-player__equalizer i { flex: none; --equalizer-bar-width: max(var(--equalizer-device-pixel, 1px), round(nearest, calc(var(--debug-width) * var(--player-size-scale, 1)), var(--equalizer-device-pixel, 1px))); width: var(--equalizer-bar-width); border-radius: calc(var(--debug-radius) * var(--player-size-scale, 1)); height: calc(var(--equalizer-bar-width) + (100% - var(--equalizer-bar-width)) * var(--bar-level, 0)); }
+      .home-player.is-equalizer-debug .home-player__equalizer i { flex: none; --equalizer-base-bar-width: round(nearest, calc(var(--debug-width) * var(--player-size-scale, 1)), var(--equalizer-device-pixel, 1px)); width: var(--equalizer-bar-width); border-radius: calc(var(--debug-radius) * var(--equalizer-geometry-scale)); height: calc(var(--equalizer-bar-width) + (100% - var(--equalizer-bar-width)) * var(--bar-level, 0)); }
     `;
     document.head.append(style);
     document.body.append(panel);
