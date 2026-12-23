@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="assets/home/images/favicon.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;450;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Onest:wght@400;450;500&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css?v=20261222-1">
   <link rel="stylesheet" href="navigation.css?v=20261222-5">
   <script src="page-transition.js?v=20261214-1"></script>
@@ -75,8 +75,8 @@
 
     .orbita-title {
       margin: 0;
-      color: #000;
-      font: 450 clamp(30px, 3.5vw, 64px)/1.08 "Onest", Arial, sans-serif;
+      color: #111;
+      font: 400 clamp(23px, 6.4vw, 27px)/1.12 "SF Pro Display", "SF Pro", -apple-system, BlinkMacSystemFont, sans-serif;
       letter-spacing: -0.035em;
       text-align: left;
       overflow-wrap: anywhere;
@@ -110,28 +110,84 @@
       max-width: 720px;
       margin: clamp(16px, 2vw, 32px) 0 0;
       color: #000;
-      font: 400 clamp(16px, 1.35vw, 24px)/1.35 "Onest", Arial, sans-serif;
+      font: 400 1.25rem/1.4 "Onest", Arial, sans-serif;
       letter-spacing: -.01em;
       text-align: left;
     }
 
     .orbita-tags {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: flex-start;
       gap: 8px;
       margin: 20px 0 0;
     }
 
     .orbita-tags span {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      padding: 6px 12px;
-      border: 1px solid #000;
+      height: 1.75rem;
+      padding-inline: .625rem;
       border-radius: 999px;
-      background: #fff;
+      background: var(--portfolio-panel-background);
       color: #000;
-      font: 500 clamp(14px, 1vw, 18px)/1.2 "Inter Menu", Inter, Arial, sans-serif;
+      font: 500 1.25rem/1.2 "Inter", Arial, sans-serif;
+      white-space: nowrap;
+    }
+
+    @media (width < 40em) {
+      .orbita-top-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: repeat(2, minmax(13.25rem, 1fr)) auto auto auto;
+      }
+
+      .orbita-top-grid::before { content: none; }
+
+      .orbita-heading { display: contents; }
+
+      .orbita-title {
+        grid-area: 2 / 1;
+        align-self: stretch;
+        display: flex;
+        align-items: flex-end;
+        padding: 1.125rem;
+        color: #000;
+        font: 450 clamp(24px, 7vw, 32px)/1 "Onest", Arial, sans-serif;
+        letter-spacing: -.01em;
+        background:
+          var(--guide-nodes) left / 2px 100%,
+          var(--guide-nodes) right / 2px 100%,
+          var(--guide-divider) top / 100% 1px,
+          var(--guide-divider) bottom / 100% 1px;
+        background-repeat: no-repeat;
+      }
+
+      .orbita-cover {
+        grid-area: 3 / 1;
+        align-self: start;
+        width: calc(100% - 12px);
+        margin: 6px;
+        border-radius: 16px;
+      }
+
+      .orbita-description {
+        grid-area: 4 / 1;
+        margin: 0;
+        padding: 1.125rem;
+      }
+
+      .orbita-tags {
+        grid-area: 5 / 1;
+        margin: 0;
+        padding: 0 1.125rem 1.125rem;
+      }
+
+      .orbita-tags span {
+        flex: 1 1 auto;
+        justify-content: center;
+        font-size: clamp(12px, 4.5vw, 20px);
+        padding-inline: clamp(6px, 2vw, 10px);
+      }
     }
 
     .orbita-summary {
@@ -139,7 +195,7 @@
       grid-template-columns: minmax(0, 1fr);
       align-items: start;
       gap: clamp(40px, 5vw, 80px);
-      margin: 0 calc(var(--site-menu-gutter) - var(--page-gutter)) clamp(40px, 6vw, 80px);
+      margin: 0 calc(-1 * var(--page-gutter)) clamp(40px, 6vw, 80px);
       padding: clamp(32px, 6vw, 96px) var(--site-menu-gutter);
       background: var(--portfolio-panel-background);
       color: #000;

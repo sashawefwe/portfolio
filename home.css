@@ -731,7 +731,7 @@ body { margin: 0; }
   object-position: right center;
 }
 
-.home-photo-viewer__details[data-photo="me.jpg"] .home-photo-viewer__gallery img {
+.home-photo-viewer__details:is([data-photo="me.jpg"], [data-photo="plants.jpg"]) .home-photo-viewer__gallery img {
   height: auto;
   aspect-ratio: 1;
   align-self: center;
@@ -739,12 +739,16 @@ body { margin: 0; }
   border-radius: 16px;
 }
 
-.home-photo-viewer__details[data-photo="me.jpg"] .home-photo-viewer__gallery {
+.home-photo-viewer__details:is([data-photo="me.jpg"], [data-photo="plants.jpg"]) .home-photo-viewer__gallery {
   --gallery-inset: calc(var(--gallery-right) + var(--me-gallery-gap));
   width: var(--me-gallery-size);
   grid-template-rows: repeat(2, var(--me-gallery-size));
   align-content: space-between;
   gap: 0;
+}
+
+.home-photo-viewer__details[data-photo="plants.jpg"] .home-photo-viewer__gallery {
+  top: var(--gallery-top);
 }
 
 .home-photo-viewer__caption {
@@ -760,6 +764,16 @@ body { margin: 0; }
 }
 
 .home-photo-viewer__caption a { color: inherit; }
+
+.home-photo-viewer__details[data-photo="plants.jpg"] .home-photo-viewer__caption {
+  max-inline-size: var(--plants-caption-width);
+  height: var(--plants-caption-height);
+  max-block-size: none;
+  padding: 16px;
+  border-radius: 16px;
+  background: #fff;
+  color: #000;
+}
 
 .home-photo-viewer__caption p {
   margin: 0;
@@ -832,7 +846,7 @@ body { margin: 0; }
   border-radius: var(--photo-corner-radius, 0px);
 }
 
-.home-photo-viewer__stage .home-photo-reel__face:has(> img[src$="/me.jpg"])::after {
+.home-photo-viewer__stage .home-photo-reel__face:has(> img:is([src$="/me.jpg"], [src$="/plants.jpg"]))::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -868,7 +882,7 @@ body { margin: 0; }
   cursor: pointer;
 }
 
-.home-photo-viewer.is-mobile-me[open] {
+.home-photo-viewer.is-mobile-collage[open] {
   display: block;
   overflow-y: auto;
   overflow-x: hidden;
@@ -876,21 +890,21 @@ body { margin: 0; }
   scroll-behavior: auto;
 }
 
-.home-photo-viewer.is-mobile-me .home-photo-viewer__close {
+.home-photo-viewer.is-mobile-collage .home-photo-viewer__close {
   position: fixed;
 }
 
-.home-photo-viewer.is-mobile-me .home-photo-viewer__details[data-photo="me.jpg"] {
+.home-photo-viewer.is-mobile-collage .home-photo-viewer__details:is([data-photo="me.jpg"], [data-photo="plants.jpg"]) {
   inset: 0 0 auto;
   padding: var(--me-mobile-gallery-top) 12px 24px;
 }
 
-.home-photo-viewer.is-mobile-me .home-photo-viewer__details[data-photo="me.jpg"] .home-photo-viewer__caption {
+.home-photo-viewer.is-mobile-collage .home-photo-viewer__details[data-photo="me.jpg"] .home-photo-viewer__caption {
   inset: 16px 70px auto 12px;
   max-inline-size: none;
 }
 
-.home-photo-viewer.is-mobile-me .home-photo-viewer__details[data-photo="me.jpg"] .home-photo-viewer__caption p {
+.home-photo-viewer.is-mobile-collage .home-photo-viewer__details[data-photo="me.jpg"] .home-photo-viewer__caption p {
   --me-layout-scale: 1;
   font-size: clamp(19px, 5.5vw, 24px);
   display: flex;
@@ -900,7 +914,7 @@ body { margin: 0; }
   min-height: 44px;
 }
 
-.home-photo-viewer.is-mobile-me .home-photo-viewer__details[data-photo="me.jpg"] .home-photo-viewer__gallery {
+.home-photo-viewer.is-mobile-collage .home-photo-viewer__details:is([data-photo="me.jpg"], [data-photo="plants.jpg"]) .home-photo-viewer__gallery {
   position: relative;
   inset: auto;
   width: 100%;
@@ -908,6 +922,25 @@ body { margin: 0; }
   grid-template-rows: auto auto;
   gap: 12px;
   pointer-events: auto;
+}
+
+.home-photo-viewer.is-mobile-collage .home-photo-viewer__details[data-photo="plants.jpg"] .home-photo-viewer__caption {
+  position: absolute;
+  inset: 72px 12px auto;
+  max-inline-size: none;
+  max-block-size: none;
+  height: auto;
+  min-height: var(--plants-caption-height);
+  padding-bottom: 36px;
+  overflow: visible;
+}
+
+.home-photo-viewer.is-mobile-plants .home-photo-viewer__stage {
+  z-index: 1;
+}
+
+.home-photo-viewer.is-mobile-plants .home-photo-viewer__details[data-photo="plants.jpg"] {
+  z-index: 0;
 }
 
 .home-outside-work__gallery {
