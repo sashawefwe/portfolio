@@ -6,8 +6,11 @@
   <title>Pinterest case study</title>
   <link rel="icon" type="image/jpeg" href="assets/home/images/favicon.jpg">
   <meta name="description" content="Интерактивный summary-компонент UX/UI кейса">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Onest:wght@400;450;500&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/cases/pinterest/images/process-v2/first-jtbd-transition.png" media="(max-width: 640px)">
-  <link rel="stylesheet" href="styles.css?v=20261220-2">
+  <link rel="stylesheet" href="styles.css?v=20261224-6">
   <link rel="stylesheet" href="navigation.css?v=20261222-5">
   <script src="page-transition.js?v=20261214-1"></script>
 </head>
@@ -34,6 +37,39 @@
     </div>
   </nav>
   <main class="page">
+    <div class="pinterest-mobile-hero">
+      <div class="pinterest-mobile-hero__grid">
+        <div class="pinterest-mobile-hero__heading">
+          <h1 class="pinterest-mobile-hero__title"><span>Как я упростила работу с коллекциями, чтобы повысить вовлечённость и удержание пользователей</span></h1>
+          <p class="pinterest-mobile-hero__description">Пользователи смогут искать идеи и вдохновение без лишних действий, долгих поисков нужных функций и сомнений в том, что произошло после нажатия.</p>
+          <div class="pinterest-mobile-hero__tags" aria-label="Тип проекта">
+            <span>B2C</span>
+            <span>Mobile app</span>
+          </div>
+        </div>
+        <img class="pinterest-mobile-hero__cover" src="assets/cases/pinterest/images/cover.png" alt="Обложка кейса Pinterest" width="1440" height="1320">
+      </div>
+    </div>
+    <section class="pinterest-mobile-summary" aria-label="Проблема, задача и результат">
+      <div class="pinterest-mobile-summary__left">
+        <div>
+          <h2>Проблема</h2>
+          <p class="pinterest-mobile-summary__problem">Пользователи смогут искать идеи и вдохновение без лишних действий, долгих поисков нужных функций и сомнений в том, что произошло после нажатия.</p>
+        </div>
+        <div>
+          <h2>Задача</h2>
+          <p class="pinterest-mobile-summary__task">Упростить управление сохранёнными пинами: сохранение, удаление и перенос должны быть понятными и легко обнаруживаться.</p>
+        </div>
+      </div>
+      <div>
+        <h2>Результат</h2>
+        <ul class="pinterest-mobile-summary__results" role="list">
+          <li><span class="pinterest-mobile-summary__icon" aria-hidden="true">↑</span><span>Больше пользователей работают с коллекциями</span></li>
+          <li><span class="pinterest-mobile-summary__icon" aria-hidden="true">↑</span><span>Пользователи чаще взаимодействуют с коллекциями</span></li>
+          <li><span class="pinterest-mobile-summary__icon" aria-hidden="true">↑</span><span>Больше пользователей возвращаются в Pinterest</span></li>
+        </ul>
+      </div>
+    </section>
     <div class="hero">
       <div class="summary-slot">
       <section class="summary" data-state="expanded" aria-label="Краткое содержание кейса">
@@ -95,7 +131,7 @@
 <div class="pin-save-video-test pin-save-video-test--before">
         <div class="pin-save-comparison__text pin-save-video-test__text">
           <h3>До</h3>
-          <p>Иногда хочется просто листать ленту и сохранять то, что цепляет. Но каждый раз приходится выбирать доску или создавать новую</p>
+          <p>Иногда хочется сохранить пин просто потому, что он понравился. Но приходится прерывать просмотр ленты, искать подходящую доску или создавать новую ради одного пина.</p>
         </div>
         <div class="pin-save-video-test__media">
         <video autoplay muted loop playsinline>
@@ -116,7 +152,7 @@
 <div class="pin-save-video-test pin-save-video-test--after">
         <div class="pin-save-comparison__text pin-save-video-test__text">
           <h3>После</h3>
-          <p>Теперь пин можно сохранить одним нажатием, даже не открывая его. Выбрать доску можно позже</p>
+          <p>Понравившийся пин можно сохранить прямо из ленты одним нажатием и продолжить просмотр. Решить, в какую доску его добавить, можно позже.</p>
         </div>
         <div class="pin-save-video-test__media">
         <video muted loop playsinline>
@@ -149,7 +185,7 @@
         <div class="pin-save-video-test pin-save-video-test--before">
           <div class="pin-save-comparison__text pin-save-video-test__text">
             <h3>До</h3>
-            <p>Удаление спрятано внутри «Редактирования». Во время проверки три участника находили нужное действие только с 3–5 попытки</p>
+            <p>Даже такое базовое действие, как удаление пина, трудно найти: оно скрыто внутри «Редактирования». Во время проверки трое участников нашли его только с третьей–пятой попытки.</p>
           </div>
           <div class="pin-save-video-test__media">
             <video autoplay muted loop playsinline>
@@ -170,7 +206,7 @@
         <div class="pin-save-video-test pin-save-video-test--after">
           <div class="pin-save-comparison__text pin-save-video-test__text">
             <h3>После</h3>
-            <p class="pin-delete-after__description">Удалить пин можно через ту же закладку, с помощью которой он был сохранён — без поиска нужного действия в меню.</p>
+            <p class="pin-delete-after__description">Удалить пин можно там же, где его сохранили, — через иконку закладки. Больше не нужно искать нужное действие в меню.</p>
           </div>
           <div class="pin-save-video-test__media">
             <video muted loop playsinline>
@@ -203,7 +239,7 @@
         <div class="pin-save-video-test pin-save-video-test--before">
           <div class="pin-save-comparison__text pin-save-video-test__text">
             <h3>До</h3>
-            <p>Вход в мультиселект спрятан за неочевидной иконкой, поэтому сам сценарий переноса нескольких пинов сложно обнаружить.</p>
+            <p>Вход в мультиселект скрыт за неочевидной иконкой «Organize». Пользователь может не знать о возможности массового переноса и перемещать пины по одному.</p>
           </div>
           <div class="pin-save-video-test__media pin-save-video-test__media--jitter">
             <video muted loop playsinline preload="metadata">
@@ -224,7 +260,7 @@
         <div class="pin-save-video-test pin-save-video-test--after">
           <div class="pin-save-comparison__text pin-save-video-test__text">
             <h3>После</h3>
-            <p>Теперь вход в мультиселект в привычном меню «Ещё». Панель управления я адаптировала для переноса нескольких пинов на одну доску.</p>
+            <p>Вход в мультиселект теперь доступен через привычное меню «Ещё», а панель управления адаптирована для переноса нескольких пинов на одну доску.</p>
           </div>
           <div class="pin-save-video-test__media">
             <video muted loop playsinline preload="metadata">
@@ -254,8 +290,8 @@
       </div>
       <article class="result-feature result-feature--overview-desktop">
         <div class="result-feature__text">
-          <h3>Действия с пином в одной панели</h3>
-          <p>Сохранение, распределение по доскам, перенос и удаление теперь собраны в одном месте. Для мультиселекта я отдельно продумала поведение панели при выборе нескольких пинов.</p>
+          <h3>Результат для пользователя</h3>
+          <p>Сохранение, распределение по доскам, перенос и удаление пинов собраны в одной панели. Панель также адаптирована для массового переноса. Пользователи могут сохранять пины, не отвлекаясь на выбор доски, а удаление и вход в мультиселект теперь проще найти.</p>
         </div>
         <div class="result-feature__image" aria-hidden="true"></div>
       </article>

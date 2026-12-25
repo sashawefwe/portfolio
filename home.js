@@ -63,16 +63,16 @@ if (extraWork && extraWorkTrigger) {
 if (photoReel && photoViewer) {
   const stage = photoViewer.querySelector('.home-photo-viewer__stage');
   const closeButton = photoViewer.querySelector('button');
-  const captions = [...photoViewer.querySelectorAll('.home-photo-viewer__details')];
+  const panel = photoViewer.querySelector('.home-photo-viewer__panel');
+  const profileScroll = panel.querySelector('.home-photo-viewer__profile-scroll');
+  const stories = [...profileScroll.querySelectorAll('article[data-photo]')];
   let card;
   let anchor;
   let transition;
   let clipTransition;
   let settleTransition;
   let settlePoses;
-  let caption;
-  let captionTransition;
-  let galleryTransitions = [];
+  let panelTransition;
   let stackTransitions = [];
   let frontLayer;
   let frontCards = [];
@@ -134,63 +134,12 @@ if (photoReel && photoViewer) {
     const viewportHeight = window.innerHeight;
     const ratio = photo.naturalWidth / photo.naturalHeight;
     const photoPath = new URL(photo.src).pathname;
-    caption = captions.find((details) => photoPath.endsWith(`/${details.dataset.photo}`));
-    const isMe = caption?.dataset.photo === 'me.jpg';
-    const isPlants = caption?.dataset.photo === 'plants.jpg';
-    const isCollage = isMe || isPlants;
-    const mobileCollage = isCollage && window.matchMedia('(width < 64em)').matches;
-    const mobilePlants = mobileCollage && isPlants;
-    const plantsCaptionSpace = Math.min(340, viewportWidth * .25) + 32;
-    const sideSpace = 292;
-    const desktopWithCaption = caption && window.matchMedia('(min-width: 64em)').matches;
-    const centeredWidth = Math.min(
-      viewportWidth * .86, 960, viewportHeight * .8 * ratio,
-      desktopWithCaption ? viewportWidth - 2 * sideSpace : Infinity
-    );
-    const captionBelow = !isCollage && caption && (viewportWidth - centeredWidth) / 2 < sideSpace;
-    const finalWidth = mobileCollage ? viewportWidth - 24 : isMe
-      ? Math.min(viewportHeight * .66 * ratio, (viewportWidth - 32) / 1.77)
-      : isPlants ? Math.min(viewportHeight * .66 * ratio, (viewportWidth - 32 - plantsCaptionSpace) / 1.77)
-      : captionBelow ? Math.min(centeredWidth, viewportHeight * .48 * ratio) : centeredWidth;
+    const story = stories.find(item => photoPath.endsWith(`/${item.dataset.photo}`));
+    for (const item of stories) item.hidden = item !== story;
+    const finalWidth = Math.min(viewportHeight * .58 * ratio, viewportWidth - 48);
     const finalHeight = finalWidth / ratio;
-    const gallerySize = finalWidth * .64;
-    const galleryGap = finalWidth * .10;
-    const meLayoutScale = isMe ? finalWidth / Math.min(viewportHeight * .51 * ratio, (viewportWidth - 32) / 1.77) : 1;
-    const capsuleSpace = Math.max(44 * meLayoutScale, finalHeight * .145);
-    const finalLeft = mobileCollage ? 12 : isMe
-      ? (viewportWidth - finalWidth - gallerySize - galleryGap) / 2 + gallerySize + galleryGap
-      : isPlants ? (viewportWidth - finalWidth - gallerySize - galleryGap - plantsCaptionSpace) / 2 + gallerySize + galleryGap
-      : (viewportWidth - finalWidth) / 2;
-    let finalTop = mobileCollage ? 72 : isMe
-      ? (viewportHeight - finalHeight - capsuleSpace) / 2 + capsuleSpace
-      : captionBelow ? 52 : (viewportHeight - finalHeight) / 2;
-    if (caption) {
-      caption.classList.toggle('is-below-photo', captionBelow);
-      caption.style.setProperty('--caption-left', `${finalLeft + finalWidth + 32}px`);
-      caption.style.setProperty('--gallery-right', `${viewportWidth - finalLeft}px`);
-      caption.style.setProperty('--gallery-height', `${finalHeight}px`);
-      caption.style.setProperty('--caption-top', `${captionBelow ? finalTop + finalHeight + 16 : finalTop}px`);
-      if (isMe) {
-        caption.style.setProperty('--caption-left', `${finalLeft}px`);
-        caption.style.setProperty('--caption-top', `${finalTop - capsuleSpace}px`);
-        caption.style.setProperty('--me-layout-scale', `${meLayoutScale}`);
-      }
-      if (isCollage) {
-        caption.style.setProperty('--me-gallery-size', `${gallerySize}px`);
-        caption.style.setProperty('--me-gallery-gap', `${galleryGap}px`);
-        caption.style.setProperty('--gallery-height', `${gallerySize * 2 + galleryGap}px`);
-      }
-      if (isPlants) {
-        caption.style.setProperty('--gallery-top', `${(viewportHeight - gallerySize * 2 - galleryGap) / 2}px`);
-        caption.style.setProperty('--plants-caption-width', `${plantsCaptionSpace - 32}px`);
-        caption.style.setProperty('--plants-caption-height', `${finalHeight}px`);
-      }
-      if (mobileCollage) {
-        caption.style.setProperty('--me-mobile-gallery-top', `${finalTop + finalHeight + 12}px`);
-      }
-      caption.scrollTop = 0;
-      caption.hidden = false;
-    }
+    const finalLeft = (viewportWidth - finalWidth) / 2;
+    const finalTop = (viewportHeight - finalHeight) / 2;
     const reelRect = photoReel.getBoundingClientRect();
     const clipTop = Math.max(0, reelRect.top);
     const clipLeft = Math.max(0, reelRect.left);
@@ -204,16 +153,9 @@ if (photoReel && photoViewer) {
     card.before(anchor);
     stage.append(card);
     lockedScrollY = window.scrollY;
-    photoViewer.classList.toggle('is-mobile-collage', mobileCollage);
-    photoViewer.classList.toggle('is-mobile-plants', mobilePlants);
     photoViewer.showModal();
+    profileScroll.scrollTop = 0;
     photoViewer.scrollTop = 0;
-    if (mobilePlants) {
-      const overlap = 20;
-      const textPanel = caption.querySelector('.home-photo-viewer__caption');
-      finalTop = 72 + textPanel.getBoundingClientRect().height - overlap;
-      caption.style.setProperty('--me-mobile-gallery-top', `${finalTop + finalHeight + 12}px`);
-    }
     const finalTransform = `translate(${finalLeft}px, ${finalTop}px)`;
     window.addEventListener('wheel', preventPageScroll, { passive: false });
     window.addEventListener('touchmove', preventPageScroll, { passive: false });
@@ -248,37 +190,13 @@ if (photoReel && photoViewer) {
         { '--photo-corner-radius': '0px', '--photo-border-progress': '0', offset: .78, easing: 'ease-in-out' },
         { width: `${finalWidth}px`, height: `${finalHeight}px`, transform: finalTransform, '--photo-glass': '0', '--photo-corner-radius': '16px', '--photo-border-progress': '1', offset: 1 }
       ], { duration, fill: 'both' });
-      if (caption) {
-        const scaleGallery = isCollage;
-        const captionTiming = {
-          delay: duration * .78,
-          duration: duration * .22,
-          easing: 'ease-out',
-          fill: 'both'
-        };
-        captionTransition = caption.animate([
-          { opacity: scaleGallery ? 1 : 0, visibility: 'hidden' },
-          { opacity: 1, visibility: 'visible' }
-        ], captionTiming);
-
-        if (scaleGallery) {
-          galleryTransitions = [...caption.querySelectorAll('.home-photo-viewer__gallery img')].map(image =>
-            image.animate([
-              { transform: 'scale(0)' },
-              { transform: 'scale(1)' }
-            ], {
-              delay: duration * .78,
-              duration: 360,
-              easing: 'cubic-bezier(.16, 1, .3, 1)',
-              fill: 'both'
-            })
-          );
-          const text = caption.querySelector('.home-photo-viewer__caption');
-          if (text) {
-            galleryTransitions.push(text.animate([{ opacity: 0 }, { opacity: 1 }], captionTiming));
-          }
-        }
-      }
+      const bounds = panel.getBoundingClientRect();
+      const x = Math.max(0, finalLeft - bounds.left);
+      const y = Math.max(0, (bounds.height - finalHeight) / 2);
+      panelTransition = panel.animate([
+        { opacity: 0, visibility: 'hidden', clipPath: `inset(${y}px ${x}px round 16px)` },
+        { opacity: 1, visibility: 'visible', clipPath: 'inset(0px 0px round 0px)' }
+      ], { delay: duration * .68, duration: duration * .32, easing: 'ease-out', fill: 'both' });
       if (interactive) {
         clipTransition = stage.animate([
           { clipPath: clip, offset: 0, easing: 'steps(1, end)' },
@@ -307,43 +225,11 @@ if (photoReel && photoViewer) {
     });
   });
 
-  async function closePhoto() {
+  function closePhoto() {
     if (!photoViewer.open || closing) return;
     closing = true;
-    if (photoViewer.classList.contains('is-mobile-collage') && photoViewer.scrollTop > 0) {
-      const scrollStart = photoViewer.scrollTop;
-      if (reducePhotoMotion.matches) photoViewer.scrollTop = 0;
-      else await new Promise(resolve => {
-        const start = performance.now();
-        function scrollBack(now) {
-          const progress = Math.min((now - start) / 300, 1);
-          photoViewer.scrollTop = scrollStart * (1 - progress) ** 3;
-          if (progress < 1) requestAnimationFrame(scrollBack);
-          else resolve();
-        }
-        requestAnimationFrame(scrollBack);
-      });
-    }
     photoViewer.classList.remove('is-visible');
-    if (caption && !caption.hidden && captionTransition) {
-      const { opacity, visibility } = getComputedStyle(caption);
-      captionTransition.cancel();
-      if (visibility === 'hidden') caption.hidden = true;
-      else if (caption.dataset.photo === 'me.jpg' || caption.dataset.photo === 'plants.jpg') {
-        for (const animation of galleryTransitions) {
-          const { delay, duration } = animation.effect.getTiming();
-          animation.currentTime = Math.min(Number(animation.currentTime) || 0, delay + duration);
-          if (animation.currentTime > delay) animation.reverse();
-          else {
-            animation.pause();
-            animation.currentTime = delay;
-          }
-        }
-      }
-      else captionTransition = caption.animate([{ opacity }, { opacity: 0 }], {
-        duration: 180, easing: 'ease-out', fill: 'forwards'
-      });
-    }
+    panelTransition?.reverse();
     if (reducePhotoMotion.matches || !transition) {
       finishClose();
       return;
@@ -412,13 +298,8 @@ if (photoReel && photoViewer) {
 
   function preventPageScroll(event) {
     if (!photoViewer.open) return;
-    if (photoViewer.classList.contains('is-mobile-collage')) {
-      if (!closing && (!transition || transition.playState === 'finished') && photoViewer.contains(event.target)) return;
-      event.preventDefault();
-      return;
-    }
     const scrollArea = event.target instanceof Element
-      ? event.target.closest('.home-photo-viewer__caption, .home-photo-viewer__details.is-below-photo')
+      ? event.target.closest('.home-photo-viewer__profile-scroll')
       : null;
     if (scrollArea && scrollArea.scrollHeight > scrollArea.clientHeight) return;
     event.preventDefault();
@@ -475,13 +356,9 @@ if (photoReel && photoViewer) {
   photoViewer.addEventListener('close', () => {
     window.removeEventListener('wheel', preventPageScroll);
     window.removeEventListener('touchmove', preventPageScroll);
-    if (caption) caption.hidden = true;
-    photoViewer.classList.remove('is-mobile-collage', 'is-mobile-plants');
-    caption = undefined;
-    captionTransition?.cancel();
-    captionTransition = undefined;
-    galleryTransitions.forEach(animation => animation.cancel());
-    galleryTransitions = [];
+    panelTransition?.cancel();
+    panelTransition = undefined;
+    for (const item of stories) item.hidden = true;
     restoreCard();
     if (restoreKeyboardFocus) {
       photoReel.focus({ preventScroll: true });
